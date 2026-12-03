@@ -1,4 +1,4 @@
-"""Greedy feasible-solution construction for the route master problem."""
+"""Deterministic construction of an initial feasible CVRP route set."""
 
 import json
 
