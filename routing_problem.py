@@ -7,7 +7,13 @@ import random
 
 import networkx as nx
 
-from routing_graphs import customer_count, depot_count, number_of_trucks
+from routing_graphs import (
+    customer_count,
+    depot_count,
+    max_distance,
+    number_of_trucks,
+    truck_capacity,
+)
 
 seed = 123
 DEMAND_SEED = seed
@@ -98,6 +104,8 @@ def build_routing_graph(seed: int = 42) -> nx.Graph:
         customer_count=customer_count,
         depot_count=depot_count,
         max_vehicles=number_of_trucks,
+        capacity=truck_capacity,
+        max_distance=max_distance,
     )
 
     rng = random.Random(seed)
