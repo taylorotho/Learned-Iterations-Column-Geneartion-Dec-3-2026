@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,graphicx}
+\begin{document}
+
+\begin{center}
+\includegraphics[width=0.8\linewidth]{images/192c72e7-7801-406e-9de4-b5e6695b3ee5.jpg}
+\end{center}
+\begin{center}
+\includegraphics[width=0.8\linewidth]{images/219891d8-373a-4b12-95d1-03c1838f44bf.jpg}
+\end{center}
+\begin{center}
+\includegraphics[width=0.8\linewidth]{images/7bbe293e-7141-4997-8a58-e048d63de417.jpg}
+\end{center}
+Implementation details.
+
+Model formulation
+
+Why use a route based formulation? Route based formulations are more robust to routing constraints. There may be a max travel time in one route, a max distance, a max number of stops, etc. Arc based methods choke on these typical business constraints.
+
+Here is the formulation, as equivalent to the Hexaly model (except considering minimizing fleet count).
+
+% UNSURE: "Hexaly" is a best guess at the handwritten name
+\[
+\sum_{r\in R} c_r x_r \qquad \text{minimize route cost.}
+\]
+
+\[
+\sum_{r\in R} a_{ir} x_r = 1 \quad \forall i\in N \qquad \text{Visit each customer once.}
+\]
+
+\[
+\sum_{r\in R} x_r \le k \qquad \text{fleet limit}
+\]
+
+\[
+x_r \in \{0,1\} \quad \forall r\in R.
+\]
+
+$N$: the set of customers
+
+$R$: the set of feasible routes
+
+$a_{ir} \in \{0,1\}$ if route $r$ visits customer $i$
+
+$c_r$: total travel cost of route.
+
+$K$: maximum number of vehiclesTras
+Setting up the problem like Hlexaly:
+
+customers $N$.
+
+$R$ set of all feasible routes
+
+\textbf{Things to do:}
+
+\begin{itemize}
+\item make an example of the routing to be solved. We do not need to generate all the routes. (part of init.)
+
+\item a method to get the initial routes. I believe we will use a greedy method? (initiate routes)
+
+\item We need to do the dynamic programming to actually generate routes, considering the dual prices. (this will be within generate routes)
+
+\item Then we need to calculate the change in the reduced costs. Note that not all of the routes will even have a new reduced cost as the dynamic programming will reduce the number that are actually updated.
+
+Problem: suppose a reduced cost is negative, but then doesn't have an update. We could calculate the reduced costs on all routes, but that is burdensome. What is the placeholder reduced cost?
+
+\item we select \underline{\hspace{2em}} and put it into the RMP. We also calculate the stabilization metric, and the time to do pricing.
+
+\item after all this, we can implement the RL agent.
+
+The RL will consider three states: unstabilization, pricing problem compute time (may vary a little with dynamic programming) and the max solve time.
+
+The actions can be what smoothing factor to do, and how many actions to take.
+\end{itemize}
+For the future, we can expand the RL agent to include further possible RL states such as the following:
+
+\begin{itemize}
+\item max solve time (generalize to many solve times)
+\item growth of compute of RMP FP for each new variable (estimate) (generalize to other problem families too)
+\end{itemize}
+\end{document}
