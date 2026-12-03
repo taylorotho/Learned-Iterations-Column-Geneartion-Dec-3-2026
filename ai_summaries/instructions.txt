@@ -6,4 +6,4 @@ ai or human designed the algorithim, and for general documentation of the projec
 It should be clear what file you edited and designed. The report should be a text file. 
 All reports should have a brief 2-3 description of what was done, and then the date/time stamp in the title too. 
 
-Make sure to include the prompts too
+Make sure to include the prompts too 
