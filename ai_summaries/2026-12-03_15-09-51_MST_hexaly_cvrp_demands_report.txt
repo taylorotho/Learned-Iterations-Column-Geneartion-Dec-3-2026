@@ -1,0 +1,53 @@
+Hexaly CVRP Demand and Truck-Capacity Conversation Report — 2026-12-03 15:09:51 MST
+
+Brief description
+The conversation identified the demand-generation distributions behind the CVRPLIB X benchmark used in Hexaly's CVRP comparison and clarified that DEMAND_SECTION contains fixed node-demand records rather than a distribution declaration. It also established that Hexaly reads a uniform per-instance truck capacity from the data, with every truck limited to 206 demand units in X-n101-k25; no solver or project code was implemented or modified.
+
+Authorship and algorithm provenance
+- The CVRP benchmark-generation design was created by Uchoa, Pecin, Pessoa, Poggi, Subramanian, and Vidal, not by the AI or the user in this conversation.
+- The Hexaly list-variable model was supplied in the user's pasted Hexaly article. The AI researched and explained the data and capacity constraints but did not design or implement the model.
+- The existing local routing code belongs to the project. It was inspected only; it was not edited.
+
+Files inspected
+- routing_problem.py: inspected to determine whether local demand generation or DEMAND_SECTION handling already existed. It currently generates customer positions and graph distances but does not attach demands.
+- README.md: inspected for project context.
+- hexaly_list_variables.txt: inspected for the project's existing explanation of Hexaly list variables.
+- ai_summaries/instructions.txt: read and followed to create this report.
+- The original Uchoa et al. CVRP benchmark paper was downloaded temporarily to /tmp and inspected for the exact demand distributions. This temporary research file is not a project source file.
+
+Files edited or created
+- ai_summaries/2026-12-03_15-09-51_MST_hexaly_cvrp_demands_report.txt: created by the AI as the documentation report requested by ai_summaries/instructions.txt.
+- No application, model, algorithm, notebook, or project documentation source was edited.
+
+Technical findings
+- DEMAND_SECTION is a CVRPLIB/TSPLIB data section containing pairs of node ID and fixed integer demand. The depot demand is zero.
+- The X benchmark uses seven demand schemes: unit demand; discrete uniform 1–10; discrete uniform 5–10; discrete uniform 1–100; discrete uniform 50–100; quadrant-dependent uniform ranges; and a mixture with 70–95% of demands from 1–10 and the remainder from 50–100.
+- X-n101-k25 specifically uses independent discrete-uniform integer demands from 1 through 100.
+- Hexaly's truckCapacity is input data rather than a decision variable or solver-wide constant.
+- In X-n101-k25, truckCapacity is 206, so every vehicle route must have total customer demand no greater than 206.
+
+User prompts
+
+1. The user pasted the complete Hexaly article titled "Hexaly, Gurobi, OR-Tools on the Capacitated Vehicle Routing Problem (CVRP)," including its CVRP definition, benchmark setup, solver models, results table, conclusion, navigation, and footer, followed by this request:
+   "Read all fo this. Tell me what the distribution is behind the demand_section"
+
+2. "you can access the website and get website files if needed"
+
+3. "what is truck truck capactiy for hexaly's solver?"
+
+4. "model*"
+
+5. "so each truck has a max capaicty of 206"
+
+6. "describe the function and contents of this converstaion, one sentence"
+
+7. "read instructions.txt and follow it"
+
+AI responses and actions summarized
+- Located and inspected relevant repository files.
+- Consulted the original benchmark paper and public benchmark descriptions to verify the seven distributions.
+- Explained that X-n101-k25 uses the inclusive discrete uniform distribution on integers 1–100.
+- Explained the Hexaly constraint sum(sequence, j => demands[j]) <= truckCapacity.
+- Confirmed that the capacity is 206 for every truck specifically in X-n101-k25, while other instances may use other capacities.
+- Summarized the conversation in one sentence when requested.
+- Located ai_summaries/instructions.txt after instructions.txt was not found at the repository root, then created this report.

@@ -1,0 +1,33 @@
+Routing-Graph Demand Assignment Conversation Report — 2026-12-03 15:10:46 MST
+
+Brief description
+This conversation updated the routing graph so every customer receives a reproducible discrete-uniform integer demand from 1 through 100 using seed 123, while every depot receives demand 0. The AI implemented the requested node attributes in routing_problem.py; the demand rule and seed were specified by the user, while the AI chose a separate random-number generator to keep demand generation independent of the existing position generator.
+
+Authorship and algorithm provenance
+- The user specified the demand-generation rule: depot demand 0, customer demand sampled uniformly from the integers 1–100, and seed 123.
+- The AI implemented that rule and chose to use a dedicated seeded random.Random instance so demands remain reproducible without changing existing customer coordinates.
+- No new routing or optimization algorithm was designed in this conversation.
+
+Files edited or created
+- routing_problem.py: edited by the AI to add DEMAND_SEED, generate each customer's demand with randint(1, 100), and assign demand=0 to depot nodes.
+- ai_summaries/2026-12-03_15-10-46_MST_routing_demands_report.txt: created by the AI to document this conversation.
+
+Verification
+- routing_problem.py passed Python syntax compilation.
+- Full graph construction could not be executed with the available system Python because networkx was not installed.
+
+User prompts
+
+1. "Read routing_problem.py. Add to it. using the seed = 123, we will assign a customer demand for each node. If the node is a depot, demand=0. If the node is a cusotomer, the demand will be a random integer from 1 - 100, discrete uniform distribution."
+
+2. "describe the function and contents of this converstaion, one sentence"
+
+3. "follow instructions.txt"
+
+AI responses and actions summarized
+- Inspected routing_problem.py and searched the repository for related demand logic.
+- Added deterministic demand attributes to customer and depot nodes.
+- Preserved the existing coordinate-generation behavior by using a separate demand RNG seeded with 123.
+- Ran a syntax check and reported that full runtime validation was blocked by the missing networkx dependency.
+- Summarized the conversation in one sentence.
+- Located ai_summaries/instructions.txt after no instructions.txt existed at the repository root, then created this report.

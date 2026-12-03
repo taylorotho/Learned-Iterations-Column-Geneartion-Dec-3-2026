@@ -9,6 +9,8 @@ import networkx as nx
 
 from routing_graphs import customer_count, depot_count, number_of_trucks
 
+seed = 123
+DEMAND_SEED = seed
 
 # A deliberately coarse polygon for the contiguous United States. Coordinates
 # are (longitude, latitude), matching the ``pos`` node attribute.
@@ -99,10 +101,16 @@ def build_routing_graph(seed: int = 42) -> nx.Graph:
     )
 
     rng = random.Random(seed)
+    demand_rng = random.Random(DEMAND_SEED)
     for customer_id, position in enumerate(
         _sample_customer_positions(rng, customer_count)
     ):
-        graph.add_node(customer_id, node_type="customer", pos=position)
+        graph.add_node(
+            customer_id,
+            node_type="customer",
+            pos=position,
+            demand=demand_rng.randint(1, 100),
+        )
 
     for offset, (name, position) in enumerate(DEPOTS):
         graph.add_node(
@@ -110,6 +118,7 @@ def build_routing_graph(seed: int = 42) -> nx.Graph:
             node_type="depot",
             pos=position,
             name=name,
+            demand=0,
         )
 
     nodes = list(graph.nodes(data="pos"))

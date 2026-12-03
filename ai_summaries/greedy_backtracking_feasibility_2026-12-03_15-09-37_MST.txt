@@ -1,0 +1,25 @@
+Greedy Backtracking Feasibility Implementation Report — 2026-12-03 15:09:37 MST
+
+Description
+The AI implemented MasterProblem.build_greedy_solution in colgen_cutting_stock.py, a greedy cost-per-customer exact-cover search that backtracks when a locally preferred route prevents feasible completion. The implementation enforces one visit per customer and the maximum-vehicle limit, provides the feasible selection as a Gurobi MIP start, and validates that route paths return to their starting depot. The human specified the desired greedy feasibility behavior and return-home requirement; the AI designed and implemented the backtracking, validation, error handling, and integration details.
+
+Files edited
+- colgen_cutting_stock.py
+- ai_summaries/greedy_backtracking_feasibility_2026-12-03_15-09-37_MST.txt
+
+User prompts
+1. "make a greedy algorithim that satisfies the feasibility of this problem and acts greedily" followed by the MasterProblem code.
+2. "trucks should get home"
+3. "describe the function and contents of this converstaion, one sentence"
+4. "in ai_summaries, report implemntation of the greedy backgracking feasibilty algorithim. Read instructions.txt and follow it."
+
+Implementation notes
+- Candidate routes are ordered by route cost divided by the number of customers served, with deterministic tie-breakers.
+- The search chooses a currently difficult uncovered customer, rejects routes overlapping already covered customers, and backtracks from dead ends.
+- It returns the first greedy-guided feasible exact cover using at most max_vehicles routes, or raises ValueError when none exists in the supplied route pool.
+- MasterProblem.setup stores the result in greedy_solution and assigns it through each variable's Start attribute.
+- Optional route_paths validation requires every path to contain a start and end and requires path[0] == path[-1]; CVRP passes self.routes into this validation.
+
+Verification
+- Python compilation and a small feasible exact-cover example succeeded.
+- git diff --check reported no whitespace errors.

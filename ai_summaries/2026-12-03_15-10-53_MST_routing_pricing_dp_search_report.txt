@@ -1,0 +1,38 @@
+Routing Pricing Dynamic-Programming Search Report — 2026-12-03 15:10:53 MST
+
+Brief description
+The AI agent searched the local Git repository and its history for a standard dynamic-programming pricing algorithm for routing column generation, but found only an unimplemented routing-pricing placeholder. It then searched GitHub and recommended a conventional ESPPRC label-setting implementation, explaining how it would need to be simplified and adapted for this project's capacitated, multi-depot routing problem. No routing algorithm was implemented during this conversation.
+
+Implementation and design attribution
+- No local dynamic-programming algorithm was designed or implemented in this conversation.
+- The search and comparison of candidate implementations were performed by the AI agent.
+- The recommended algorithmic pattern—ESPPRC label setting with resource extension and dominance—is a standard method from the human-authored vehicle-routing and column-generation literature.
+- The principal code reference was Guard42/A-Branch-and-Price-Algorithm-for-VRPTW, file bpvrptw/labeling.py:
+  https://github.com/Guard42/A-Branch-and-Price-Algorithm-for-VRPTW/blob/main/bpvrptw/labeling.py
+- An older resource-indexed dynamic-programming reference was SimoneRichetti/VRPTW-Column-Generation, file optimization.py:
+  https://github.com/SimoneRichetti/VRPTW-Column-Generation/blob/master/optimization.py
+
+Files examined
+- dynamic_programming.py: found as an untracked placeholder containing only comments and max_distance.
+- colgen_cutting_stock.py: found a SubProblem placeholder that raises NotImplementedError for CVRP pricing.
+- routing_problem.py and routing_graphs.py: examined to understand the complete multi-depot graph, customer demands, truck capacity, and vehicle count.
+- Git history: checked all tracked Python history and found no prior routing dynamic-programming implementation.
+
+Files edited
+- ai_summaries/2026-12-03_15-10-53_MST_routing_pricing_dp_search_report.txt: created as the requested conversation report.
+- dynamic_programming.py: a module description and ENABLE_DYNAMIC_PROGRAMMING = False were briefly added because the AI misunderstood a request; both additions were then removed at the user's direction. No intended algorithmic change remains from that edit.
+
+Technical recommendation reported
+For this project, use a capacity-constrained elementary shortest-path pricing problem with labels containing the current node, accumulated load, reduced cost, visited-customer set, and predecessor. Run the pricer separately for each depot, require return to the same depot, include both customer-coverage duals and the fleet-constraint dual in reduced cost, and require an exhaustive pricing pass before certifying column-generation convergence.
+
+User prompts
+1. "Search git. Find me a standard dynamic programming for column generation ins a routing problem"
+
+2. "Also make a option at the top (set to
+  off)
+describe the function and contents of this converstaion, one sentence"
+
+3. "don't add it to the terminal. report it to me"
+
+4. "Follow instructions.txt"
+

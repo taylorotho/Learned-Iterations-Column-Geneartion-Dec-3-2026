@@ -1,2 +1,12 @@
 # Learned-Iterations-Column-Geneartion-Dec-3-2026
 This is an RL assisted column generation. The monte carlo methods learns how many variables to add to each iteration of column generation. This is dependent on the stabilization of the dual prices, compute time for the pricing problem, etc.
+
+Here's a list of all the files:
+find my plan in latex_and_documentation
+hexaly_list_variables.txt is just interest personally. Hexally has a really cool solver
+routing_graphs creates teh graphs for a specific example of thsi problem. Adjustable for N, K, and number of depots.
+col_gen_cutting_stock is where the cg comes into one place.
+colgen-cuting_stock.ipynb is what I first started off with.
+
+I found this link after starting dynamic programming. I think it is helpful and I may reference it for a starting foundation for code from time to time. 
+https://github.com/Guard42/A-Branch-and-Price-Algorithm-for-VRPTW/tree/main/bpvrptw
