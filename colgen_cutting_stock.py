@@ -77,6 +77,9 @@ class SubProblem:
 
 class CVRP:
     def __init__(self, customers, demands, capacity, max_vehicles, travel_costs):
+        """We will need to analyze these parameters. I don't believe most of these need to be stored for the optimiztaion.
+        Namely, we could remove demands (our model doesn't include demands). What is the difference between 
+        travel costs and route costs in the formulation? We should keep track of the variables / all the routes."""
         self.customers = customers
         self.demands = demands
         self.capacity = capacity
@@ -97,6 +100,9 @@ class CVRP:
         )
 
     def _generate_routes(self):
+        """_generate_routes will call mulitple iterations of variable introductions. 
+        This is the meat of the huerstic. This will need to get largely edited. To ai, do
+        not edit this until we specifically focus here."""
         self._initialize_routes()
         self.master.setup(
             self.route_incidence,
@@ -126,7 +132,7 @@ class CVRP:
         self.master.model.optimize()
 
         for route, var in self.master.vars.items():
-            if var.x > 0.5:
+            if var.x > 0.0:
                 self.solution[route] = var.x
 
 
