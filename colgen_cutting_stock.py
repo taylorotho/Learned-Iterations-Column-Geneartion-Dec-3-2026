@@ -1,10 +1,9 @@
-"""Python export of Gurobi's cutting-stock column-generation notebook.
+"""Route-based column-generation scaffold for the CVRP.
 
-Source:
-https://github.com/Gurobi/modeling-examples/tree/master/colgen-cutting_stock
+Adapted from Gurobi's cutting-stock column-generation notebook:
+https://github.com/Gurobi/modeling-examples/tree/master/colgen_cutting_stock
 """
 
-import numpy as np
 import gurobipy as gp
 from gurobipy import GRB
 
@@ -13,143 +12,131 @@ class MasterProblem:
     def __init__(self):
         self.model = gp.Model("master")
         self.vars = None
-        self.constrs = None
+        self.coverage_constrs = None
+        self.fleet_constr = None
 
-    def setup(self, patterns, demand):
-        num_patterns = len(patterns)
-        self.vars = self.model.addVars(num_patterns, obj=1, name="Pattern")
-        self.constrs = self.model.addConstrs(
+    def setup(self, route_incidence, route_costs, customers, max_vehicles):
+        num_routes = len(route_incidence)
+        route_objectives = {route: route_costs[route] for route in range(num_routes)}
+        self.vars = self.model.addVars(
+            num_routes,
+            obj=route_objectives,
+            name="Route",
+        )
+        self.coverage_constrs = self.model.addConstrs(
             (
                 gp.quicksum(
-                    patterns[pattern][piece] * self.vars[pattern]
-                    for pattern in range(num_patterns)
+                    route_incidence[route][customer] * self.vars[route]
+                    for route in range(num_routes)
                 )
-                >= demand[piece]
-                for piece in demand.keys()
+                == 1
+                for customer in customers
             ),
-            name="Demand",
+            name="Coverage",
+        )
+        self.fleet_constr = self.model.addConstr(
+            self.vars.sum() <= max_vehicles,
+            name="Fleet",
         )
         self.model.modelSense = GRB.MINIMIZE
         # Turning off output because of the iterative procedure.
         self.model.params.outputFlag = 0
         self.model.update()
 
-    def update(self, pattern, index):
-        new_col = gp.Column(coeffs=pattern, constrs=self.constrs.values())
+    def update(self, incidence, route_cost, index):
+        coefficients = [incidence[customer] for customer in self.coverage_constrs]
+        constraints = list(self.coverage_constrs.values())
+        coefficients.append(1)
+        constraints.append(self.fleet_constr)
+        new_col = gp.Column(coeffs=coefficients, constrs=constraints)
         self.vars[index] = self.model.addVar(
-            obj=1, column=new_col, name=f"Pattern[{index}]"
+            obj=route_cost,
+            column=new_col,
+            name=f"Route[{index}]",
         )
         self.model.update()
 
 
-#Subproblem refers to the pricing problem. 
+#Subproblem refers to the pricing problem.
 class SubProblem:
+    """Placeholder for the deferred route-pricing problem."""
+
     def __init__(self):
-        self.model = gp.Model("subproblem")
-        self.vars = {}
-        self.constr = None
+        self.model = None
 
-    def setup(self, stock_length, lengths, duals):
-        self.vars = self.model.addVars(
-            len(lengths), obj=duals, vtype=GRB.INTEGER, name="Frequency"
+    def setup(self, *args, **kwargs):
+        raise NotImplementedError(
+            "The CVRP pricing subproblem will be implemented in a later step."
         )
-        self.constr = self.model.addConstr(
-            self.vars.prod(lengths) <= stock_length, name="Knapsack"
+
+    def update(self, *args, **kwargs):
+        raise NotImplementedError(
+            "The CVRP pricing subproblem will be implemented in a later step."
         )
-        self.model.modelSense = GRB.MAXIMIZE
-        # Turning off output because of the iterative procedure.
-        self.model.params.outputFlag = 0
-        # Stop pricing once the objective bound is <= 1, which implies a
-        # nonnegative reduced cost for the entering column.
-        self.model.params.bestBdStop = 1
-        self.model.update()
-
-    def update(self, duals):
-        self.model.setAttr("obj", self.vars, duals)
-        self.model.update()
 
 
-class CuttingStock:
-    def __init__(self, stock_length, pieces):
-        self.stock_length = stock_length
-        self.pieces, self.lengths, self.demand = gp.multidict(pieces)
-        self.patterns = None
-        self.duals = [0] * len(self.pieces)
-        piece_reqs = [length * req for length, req in pieces.values()]
-        self.min_rolls = np.ceil(np.sum(piece_reqs) / stock_length)
+class CVRP:
+    def __init__(self, customers, demands, capacity, max_vehicles, travel_costs):
+        self.customers = customers
+        self.demands = demands
+        self.capacity = capacity
+        self.max_vehicles = max_vehicles
+        self.travel_costs = travel_costs
+        self.route_incidence = None
+        self.route_costs = None
+        self.duals = {customer: 0 for customer in customers}
+        self.routes = []
         self.solution = {}
         self.master = MasterProblem()
         self.subproblem = SubProblem()
 
-    def _initialize_patterns(self):
-        # Start with one homogeneous pattern for each piece type.
-        patterns = []
-        for idx, length in self.lengths.items():
-            pattern = [0] * len(self.pieces)
-            pattern[idx] = self.stock_length // length
-            patterns.append(pattern)
-        self.patterns = patterns
+    def _initialize_routes(self):
+        # Consider a greedy packing approach and a google or tools approach.
+        raise NotImplementedError(
+            "Initial feasible CVRP routes have not been implemented."
+        )
 
-    def _generate_patterns(self):
-        self._initialize_patterns()
-        self.master.setup(self.patterns, self.demand)
-        self.subproblem.setup(self.stock_length, self.lengths, self.duals)
+    def _generate_routes(self):
+        self._initialize_routes()
+        self.master.setup(
+            self.route_incidence,
+            self.route_costs,
+            self.customers,
+            self.max_vehicles,
+        )
 
         while True:
             self.master.model.optimize()
-            self.duals = self.master.model.getAttr("pi", self.master.constrs)
-            self.subproblem.update(self.duals)
-            self.subproblem.model.optimize()
-            reduced_cost = 1 - self.subproblem.model.objVal
-            if reduced_cost >= 0:
-                break
+            self.duals = self.master.model.getAttr(
+                "pi", self.master.coverage_constrs
+            )
 
-            pattern = [0] * len(self.pieces)
-            for piece, var in self.subproblem.vars.items():
-                if var.x > 0.5:
-                    pattern[piece] = round(var.x)
-            self.master.update(pattern, len(self.patterns))
-            self.patterns.append(pattern)
+            # Call the route-pricing subproblem here after it is implemented.
+            raise NotImplementedError(
+                "The CVRP pricing subproblem will be implemented in a later step."
+            )
 
     def solve(self):
-        """Solve the LP relaxation using pure column generation."""
-        self._generate_patterns()
+        """Generate routes by LP column generation, then solve the restricted MIP."""
+        self._generate_routes()
 
-        # The original restricted-MIP heuristic is disabled. It is not
-        # branch-and-price, but it is outside pure column generation.
-        self.master.model.setAttr("vType", self.master.vars, GRB.INTEGER)
+        # Solve the final restricted integer master after column generation.
+        # This is a restricted-MIP heuristic, not branch-and-price.
+        self.master.model.setAttr("vType", self.master.vars, GRB.BINARY)
         self.master.model.optimize()
 
-        # Retain the fractional solution of the converged master LP.
-        for pattern, var in self.master.vars.items():
-            if var.x > 1e-6:
-                self.solution[pattern] = var.x
+        for route, var in self.master.vars.items():
+            if var.x > 0.5:
+                self.solution[route] = var.x
 
 
 if __name__ == "__main__":
-    # Map each piece ID to [length, demand].
-    orders = {
-        0: [1380, 22],
-        1: [1520, 25],
-        2: [1560, 12],
-        3: [1710, 14],
-        4: [1820, 18],
-        5: [1880, 18],
-        6: [1930, 20],
-        7: [2000, 10],
-        8: [2050, 12],
-        9: [2100, 14],
-        10: [2140, 16],
-        11: [2150, 18],
-        12: [2200, 20],
-    }
-
-    cutting_stock = CuttingStock(5600, orders)
-    cutting_stock.solve()
-    print(cutting_stock.patterns)
-    print(cutting_stock.solution)
-    print(cutting_stock.min_rolls)
-    print(sum(cutting_stock.solution.values()))
-
-
-
+    # CVRP instance data will come from google or tools in a later step.
+    # customers = ...
+    # demands = ...
+    # capacity = ...
+    # max_vehicles = ...
+    # travel_costs = ...
+    # cvrp = CVRP(customers, demands, capacity, max_vehicles, travel_costs)
+    # cvrp.solve()
+    pass
