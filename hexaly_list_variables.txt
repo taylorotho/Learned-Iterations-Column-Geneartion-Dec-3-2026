@@ -1,0 +1,96 @@
+This text file is mostly for interest. It is fascinating that Hexaly has a method that enumerates only K variables, rather than Kn^2 variables. My method handles great bulk of variables. I'm interested in how it holds up against hexaly.
+
+how does it avoid creating a binary decision variable for every possible arc?
+
+Hexaly avoids creating binary arc decision variables by using ordered lists as decision variables instead of arcs.
+
+Rather than deciding whether a vehicle travels between two specific nodes, Hexaly directly decides which customers each vehicle visits and in what order.
+1. Traditional MIP formulation
+
+In a traditional vehicle routing problem, you define:
+xijk={1if vehicle k travels from i to j0otherwise
+xijk​={10​if vehicle k travels from i to jotherwise​
+
+You create this binary variable for every possible combination of ii, jj, and kk, where i≠ji=j.
+
+Suppose you have 100 customers, one depot, and 10 vehicles.
+
+You would create:
+101×100×10=101,000
+101×100×10=101,000
+
+binary decision variables.
+
+Most of these variables will ultimately be zero.
+2. Hexaly's list-based formulation
+
+Instead, Hexaly uses this line of code:
+
+customersSequences[k in 0...nbTrucks] <- list(nbCustomers);
+
+This creates one list decision variable per vehicle. Each list represents an ordered sequence of customers.
+
+For example, a potential solution might look like:
+Vehicle	List decision variable	Actual route
+1	[3, 7, 2]	Depot → 3 → 7 → 2 → Depot
+2	[1, 5, 8]	Depot → 1 → 5 → 8 → Depot
+3	[4, 6]	Depot → 4 → 6 → Depot
+
+The arcs are implicitly determined by the consecutive elements in each list.
+
+For vehicle 1, the existence of the sequence [3, 7, 2] automatically implies that arcs (3,7)(3,7) and (7,2)(7,2) are selected.
+
+There is no need to define x3,7,1x3,7,1​ or x7,2,1x7,2,1​ explicitly.
+3. How does it calculate the objective function?
+
+In a traditional MIP, you would calculate total distance using:
+min⁡∑k∑i∑j≠idijxijk
+mink∑​i∑​j=i∑​dij​xijk​
+
+Hexaly instead uses:
+
+routeDistances[k] <- sum(1...c,
+    i => distanceMatrix[sequence[i - 1]][sequence[i]])
+    + (c > 0 ? (distanceDepot[sequence[0]]
+    + distanceDepot[sequence[c - 1]]) : 0);
+
+For a vehicle with the sequence [3, 7, 2], this directly evaluates:
+d0,3+d3,7+d7,2+d2,0
+d0,3​+d3,7​+d7,2​+d2,0​
+
+It only needs to sum the distances of the arcs actually used in the candidate route.
+4. How does Hexaly change the solution?
+
+Conceptually, instead of flipping binary variables between zero and one, a list-based optimizer can manipulate sequences.
+
+For example, swapping customers:
+[3,7,2,5]→[3,2,7,5]
+[3,7,2,5]→[3,2,7,5]
+
+Or transferring a customer between vehicles:
+R1=[3,7,2]R2=[4,5,6]
+R1​R2​​=[3,7,2]=[4,5,6]​
+
+becomes:
+R1=[3,2]R2=[4,7,5,6]
+R1​R2​​=[3,2]=[4,7,5,6]​
+
+The selected arcs automatically change as a consequence of changing the lists.
+
+These are illustrative search operations; the provided documentation does not specify Hexaly's exact internal search algorithm.
+5. Why this matters for scalability
+
+Assuming nn customers and KK vehicles:
+Component	Traditional MIP	Hexaly
+Distance matrix	O(n2)O(n2)	O(n2)O(n2)
+Explicit decision variables	O(Kn2)O(Kn2) binary variables	KK list variables
+Subtour elimination constraints	Typically required	Unnecessary in this formulation
+Flow conservation constraints	Typically required	Implicit in list structure
+Customer assignment	Explicit constraints	Partition constraint
+Arc selection	Explicit	Implicit
+
+Note that a list variable is considerably more complex than a single binary variable, so the variable counts are not directly comparable.
+
+The fundamental insight is that Hexaly does not reduce the number of possible arcs. It changes how the selection of those arcs is represented.
+
+It still calculates and stores the full O(n2)O(n2) distance matrix, but it avoids introducing O(Kn2)O(Kn2) explicit binary decision variables by optimizing routes directly as ordered sequences.
