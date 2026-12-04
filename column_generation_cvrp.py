@@ -9,7 +9,8 @@ from dataclasses import dataclass
 
 import gurobipy as gp
 from gurobipy import GRB
-from dynamic_programming import ESPPRCSolver, identify_nodes
+from cpp_pricing import CppESPPRCSolver
+from dynamic_programming import identify_nodes
 
 from greedy_algorithim import build_greedy_routes, validate_closed_routes
 
@@ -157,7 +158,7 @@ class SubProblem:
         self.fleet_dual = 0.0
 
     def setup(self, routing_graph):
-        self.solver = ESPPRCSolver(routing_graph)
+        self.solver = CppESPPRCSolver(routing_graph)
 
     def update(self, dual_prices, fleet_dual=0.0, **kwargs):
         if self.solver is None:
@@ -180,10 +181,10 @@ class CVRP:
         max_vehicles=None,
         weight="weight",
         pricing_max_routes=500,
-        pricing_max_labels=2_000_000,
+        pricing_max_labels=1_000_000,
         pricing_time_limit_seconds=None,
         max_column_generation_iterations=10,
-        max_columns_per_iteration=500,
+        max_columns_per_iteration=10,
         verbose=True,
     ):
         """Create a CVRP solver from the graph used by route pricing.
@@ -216,7 +217,7 @@ class CVRP:
 
 
         # Work with a private copy because explicit overrides are also graph
-        # metadata consumed by ESPPRCSolver.
+        # metadata consumed by the C++ ESPPRC solver.
         self.routing_graph = routing_graph.copy()
         self.customers, self.depots = identify_nodes(self.routing_graph)
 
@@ -398,24 +399,7 @@ class CVRP:
                     "convergence cannot be certified"
                 )
 
-            # An exhausted search can still cap its returned route list. Fetch
-            # every negative route before making a duplicate-only decision.
             negative_route_count = pricing.negative_route_count
-            if negative_route_count > len(pricing.routes):
-                pricing = self.subproblem.update(
-                    self.duals,
-                    fleet_dual=fleet_dual,
-                    capacity=self.capacity,
-                    max_routes=negative_route_count,
-                    max_labels=self.pricing_max_labels,
-                    time_limit_seconds=self.pricing_time_limit_seconds,
-                    weight=self.weight,
-                    verbose=self.verbose,
-                )
-                if not pricing.exhausted:
-                    raise IncompletePricingError(
-                        "uncapped pricing stopped before exhausting its search"
-                    )
 
             # A master column is defined by incidence and cost. Keep only the
             # cheapest visit order/depot choice for each incidence vector.
@@ -481,10 +465,11 @@ class CVRP:
                 self._log("No improving columns remain; column generation converged.")
                 return
 
-        raise RuntimeError(
-            "column generation reached max_column_generation_iterations "
-            "before convergence"
+        self._log(
+            "Column generation reached its iteration limit with improving "
+            "columns remaining; proceeding to the restricted integer master."
         )
+        self.master.model.optimize()
 
     def _validate_selected_routes(self, selected_indices):
         """Raise if selected master columns do not form a feasible CVRP solution."""

@@ -103,7 +103,7 @@ def price_routes(
     fleet_dual: float = 0.0,
     reduced_cost_threshold: float = -1e-6,
     max_routes: int = 10,
-    max_labels: int = 2_000_000,
+    max_labels: int = 1_000_000,
     time_limit_seconds: float | None = None,
     max_route_distance: float | None = None,
     weight: str = "weight",

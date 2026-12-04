@@ -10,3 +10,14 @@ colgen-cuting_stock.ipynb is what I first started off with.
 
 I found this link after starting dynamic programming. I think it is helpful and I may reference it for a starting foundation for code from time to time. 
 https://github.com/Guard42/A-Branch-and-Price-Algorithm-for-VRPTW/tree/main/bpvrptw
+
+Some important and interesting results
+Adding more variables to the RMP makes the pricing take longer. Less dominance. This is important
+Restricting possible routes to local neighborhoods speeds things up.
+The “best 500” policy aggravates the degeneracy. The most-negative routes
+  commonly:
+
+  - Cover the same high-dual customers.
+  - Overlap heavily with one another.
+  - Lack complementary routes needed to preserve exact coverage.
+  - Differ only slightly in customer composition or depot.
