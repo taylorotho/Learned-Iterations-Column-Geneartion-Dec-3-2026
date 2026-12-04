@@ -83,9 +83,9 @@ class MasterProblem:
             validate_closed_routes(route_paths, num_routes)
         for customer in customers:
             coverage = sum(row[customer] for row in route_incidence)
-            if coverage != 1:
+            if coverage < 1:
                 raise ValueError(
-                    f"initial routes must cover customer {customer!r} exactly once"
+                    f"initial routes must cover customer {customer!r} at least once"
                 )
         if num_routes > max_vehicles:
             raise ValueError("initial route count exceeds max_vehicles")
@@ -184,7 +184,7 @@ class CVRP:
         pricing_max_labels=1_000_000,
         pricing_time_limit_seconds=None,
         max_column_generation_iterations=10,
-        max_columns_per_iteration=10,
+        max_columns_per_iteration=500,
         verbose=True,
     ):
         """Create a CVRP solver from the graph used by route pricing.
@@ -384,19 +384,10 @@ class CVRP:
             )
 
             if not pricing.exhausted:
-                self.iteration_statistics.append(
-                    {
-                        "iteration": iteration,
-                        "master_objective": master_objective,
-                        "columns_added": 0,
-                        "pricing_exhausted": False,
-                        "pricing_labels": pricing.labels_created,
-                        "pricing_seconds": pricing.elapsed_seconds,
-                    }
-                )
-                raise IncompletePricingError(
-                    "pricing reached its time or label limit; column-generation "
-                    "convergence cannot be certified"
+                self._log(
+                    "Pricing reached its time or label limit; adding the best "
+                    "routes found so far and continuing without a convergence "
+                    "certificate."
                 )
 
             negative_route_count = pricing.negative_route_count
@@ -450,7 +441,7 @@ class CVRP:
                     "master_objective": master_objective,
                     "columns_added": columns_added,
                     "negative_routes_found": negative_route_count,
-                    "pricing_exhausted": True,
+                    "pricing_exhausted": pricing.exhausted,
                     "pricing_labels": pricing.labels_created,
                     "pricing_seconds": pricing.elapsed_seconds,
                 }
@@ -461,7 +452,7 @@ class CVRP:
                 f"the master now contains {len(self.routes)} routes."
             )
 
-            if not pricing.routes or columns_added == 0:
+            if pricing.exhausted and (not pricing.routes or columns_added == 0):
                 self._log("No improving columns remain; column generation converged.")
                 return
 
@@ -552,11 +543,11 @@ class CVRP:
         invalid_coverage = {
             customer: count
             for customer, count in coverage.items()
-            if count != 1
+            if count < 1
         }
         if invalid_coverage:
             raise RuntimeError(
-                "selected routes do not cover every customer exactly once: "
+                "selected routes do not cover every customer at least once: "
                 f"{invalid_coverage}"
             )
 
@@ -654,6 +645,7 @@ class CVRP:
 
 
 if __name__ == "__main__":
+    from visualization import save_cvrp_solution_comparison
     from routing_problem import build_routing_graph
 
     print("[CVRP] Building the routing graph...", flush=True)
@@ -666,3 +658,6 @@ if __name__ == "__main__":
     print("Selected routes:")
     for route in result.selected_routes:
         print(route)
+
+    comparison_path = save_cvrp_solution_comparison(cvrp, result)
+    print("Route comparison:", comparison_path)

@@ -21,3 +21,5 @@ The “best 500” policy aggravates the degeneracy. The most-negative routes
   - Overlap heavily with one another.
   - Lack complementary routes needed to preserve exact coverage.
   - Differ only slightly in customer composition or depot.
+
+  I use >= rather than ==  for Σ ax = 1. I believe it is more accurate to an actual scenario.
