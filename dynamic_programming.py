@@ -40,6 +40,7 @@ class PricingResult:
     labels_dominated: int
     exhausted: bool
     elapsed_seconds: float
+    negative_route_count: int
 
 
 @dataclass(slots=True)
@@ -106,6 +107,8 @@ def price_routes(
     time_limit_seconds: float | None = None,
     max_route_distance: float | None = None,
     weight: str = "weight",
+    verbose: bool = False,
+    progress_interval: int = 25_000,
 ) -> PricingResult:
     """Run best-first ESPPRC labeling independently from every depot.
 
@@ -117,11 +120,18 @@ def price_routes(
     started = time.perf_counter()
     if max_routes < 0 or max_labels < 1:
         raise ValueError("max_routes must be nonnegative and max_labels positive")
+    if progress_interval < 1:
+        raise ValueError("progress_interval must be positive")
     if time_limit_seconds is not None and time_limit_seconds < 0:
         raise ValueError("time_limit_seconds must be nonnegative")
     if routing_graph.is_multigraph():
         raise TypeError("MultiGraph inputs are not supported")
     customers, depots = identify_nodes(routing_graph)
+
+    def log(message):
+        if verbose:
+            elapsed = time.perf_counter() - started
+            print(f"[Routing {elapsed:8.2f}s] {message}", flush=True)
 
     capacity = float(capacity if capacity is not None else
                      routing_graph.graph.get("capacity", default_capacity))
@@ -136,6 +146,12 @@ def price_routes(
         raise ValueError("max_route_distance must be nonnegative")
     if not math.isfinite(fleet_dual):
         raise ValueError("fleet_dual must be finite")
+
+    log(
+        f"Starting ESPPRC pricing with {len(customers)} customers, "
+        f"{len(depots)} depots, capacity={capacity:g}, "
+        f"label_limit={max_labels:,}."
+    )
 
     bits = {customer: 1 << i for i, customer in enumerate(customers)}
     demands, duals = {}, {}
@@ -173,9 +189,11 @@ def price_routes(
     buckets, queue = {}, []
     counter = itertools.count()
     dominated_count = 0
+    next_progress_report = progress_interval
+    terminals = {}
 
     def add_label(label):
-        nonlocal dominated_count
+        nonlocal dominated_count, next_progress_report
         key = (label.depot, label.node)
         bucket = buckets.setdefault(key, [])
         new_index = len(labels)
@@ -200,9 +218,18 @@ def price_routes(
             label.reduced_cost, label.distance, label.load,
             next(counter), new_index,
         ))
+        if verbose and len(labels) >= next_progress_report:
+            log(
+                f"Created {len(labels):,} labels; queue={len(queue):,}; "
+                f"dominated/pruned={dominated_count:,}; "
+                f"improving route sets={len(terminals):,}."
+            )
+            while next_progress_report <= len(labels):
+                next_progress_report += progress_interval
         return new_index
 
     exhausted = True
+    log("Seeding one initial label per depot...")
     for depot in depots:
         if len(labels) >= max_labels:
             exhausted = False
@@ -211,8 +238,8 @@ def price_routes(
 
     # Visit orders serving the same customer set are one master column. Keep
     # the cheapest terminal path for each (depot, customer set).
-    terminals = {}
     stop = False
+    expanded_count = 0
     while queue and not stop:
         if (time_limit_seconds is not None and
                 time.perf_counter() - started >= time_limit_seconds):
@@ -222,6 +249,7 @@ def price_routes(
         label = labels[label_index]
         if not label.active:
             continue
+        expanded_count += 1
         for customer in customers:
             bit = bits[customer]
             if label.mask & bit:
@@ -255,6 +283,19 @@ def price_routes(
                 if previous is None or candidate[:2] < previous[:2]:
                     terminals[key] = candidate
 
+    if not exhausted:
+        reason = (
+            "time limit"
+            if (
+                time_limit_seconds is not None
+                and time.perf_counter() - started >= time_limit_seconds
+            )
+            else "label limit"
+        )
+        log(f"Search stopped at the {reason} before exhausting the label queue.")
+    else:
+        log("Label queue exhausted; pricing search is complete.")
+
     routes = []
     ranked = sorted(terminals.values(), key=lambda item: (item[0], item[1], item[2]))
     for reduced_cost, true_cost, terminal_index in ranked[:max_routes]:
@@ -271,9 +312,15 @@ def price_routes(
             terminal.depot, terminal.load, true_cost, reduced_cost,
         ))
 
+    log(
+        f"Pricing summary: expanded={expanded_count:,}, "
+        f"created={len(labels):,}, dominated/pruned={dominated_count:,}, "
+        f"negative route sets={len(ranked):,}, returned={len(routes):,}."
+    )
+
     return PricingResult(
         routes, customers, depots, len(labels), dominated_count, exhausted,
-        time.perf_counter() - started,
+        time.perf_counter() - started, len(ranked),
     )
 
 

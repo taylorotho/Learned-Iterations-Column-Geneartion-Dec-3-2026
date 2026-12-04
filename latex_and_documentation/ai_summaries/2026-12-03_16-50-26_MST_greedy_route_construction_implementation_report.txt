@@ -1,0 +1,275 @@
+Greedy Route Construction Implementation Report
+Date/time: 2026-12-03 16:50:26 MST
+
+Brief description
+The old candidate-pool exact-cover selector in greedy_algorithim.py was
+replaced with a deterministic constructor that builds feasible CVRP routes
+directly from a NetworkX routing graph. The constructor was integrated into
+the restricted master initialization and tested for single- and multi-depot
+instances, capacity and distance limits, deterministic output, validation,
+fleet infeasibility, output alignment, and bounded backtracking repair.
+
+Authorship and algorithm design
+The human-provided prompt specified the main algorithm: decreasing-demand
+customer order, cheapest feasible insertion, new-route creation, deterministic
+tie-breaking, and bounded repair/backtracking. GPT-5 implemented that design,
+including the concrete validation rules, named tuple return type, recursive
+search state representation, 50,000-state search bound, incidence generation,
+master-problem integration, and focused unit tests.
+
+What was implemented
+1. greedy_algorithim.py
+   - Removed build_greedy_solution, which selected an exact cover from a
+     pre-existing candidate route pool.
+   - Added build_greedy_routes(routing_graph, ...).
+   - Added GreedyRouteSet with aligned route_paths, route_incidence, and
+     route_costs fields.
+   - Validates node types, customer and depot demands, capacity, fleet size,
+     maximum distance, edge presence, edge weights, and graph type.
+   - Rejects a customer whose demand exceeds capacity.
+   - Rejects total demand exceeding capacity times max_vehicles before search.
+   - Processes customers in decreasing-demand order with graph insertion order
+     as a stable deterministic tie-breaker.
+   - Evaluates every feasible insertion position and ranks by incremental cost.
+   - Opens routes at the cheapest feasible depot.
+   - Keeps every route attached to one depot and closes it at that same depot.
+   - Uses bounded deterministic recursive backtracking when locally cheapest
+     insertions make later customers impossible to assign.
+   - Requires direct customer-to-customer and depot-to-customer edges, including
+     reverse directions for directed graphs.
+
+2. column_generation_cvrp.py
+   - Replaced the old candidate-pool selector import with build_greedy_routes.
+   - CVRP._initialize_routes now directly populates self.routes,
+     self.route_incidence, and self.route_costs from the routing graph.
+   - MasterProblem.setup validates that the supplied initial routes are aligned,
+     cover each customer exactly once, and respect the fleet count.
+   - Every constructed initial route is included in the initial feasible master
+     solution, so every corresponding Gurobi MIP-start value is set to one.
+   - Other concurrent/user work in this file was preserved.
+
+3. test_greedy_algorithim.py
+   - Added tests for a single depot, multiple depots, exact coverage, capacity,
+     maximum distance, route closure, determinism, explicit overrides,
+     individual-demand infeasibility, total fleet-capacity infeasibility,
+     bounded backtracking repair, invalid graph data, missing edges, and
+     index-aligned return lists.
+
+Repair/backtracking meaning
+Repair is not a separate optimization model. It means undoing earlier greedy
+insertions after the current partial route set reaches a dead end. The search
+tries the cheapest insertion first. If a later customer cannot fit, it removes
+the most recent choice and tries the next deterministic alternative, potentially
+revising several earlier choices or opening a route that was not initially
+needed. Search is limited to 50,000 partial states. Reaching that bound means
+the heuristic did not find a solution within its budget; it does not prove the
+CVRP instance itself is infeasible.
+
+Testing and verification
+- Focused greedy tests and existing dynamic-programming tests:
+  14 passed, 5 subtests passed in 0.06 seconds.
+- Syntax checks passed for greedy_algorithim.py, column_generation_cvrp.py,
+  and test_greedy_algorithim.py.
+- git diff --check passed.
+- The generated graph contains customer demand totaling 4,966.
+- Forcing max_vehicles=10 and capacity=206 correctly raises:
+  ValueError: total customer demand 4966 exceeds fleet capacity 2060
+  (10 vehicles * 206).
+- The repository configuration was separately changed to 35 trucks, so its
+  current default generated graph is no longer infeasible by fleet capacity.
+- A complete Gurobi column-generation solve was not included in this focused
+  test run.
+
+Files edited by GPT for this task
+- greedy_algorithim.py
+- column_generation_cvrp.py (only greedy/master initialization integration)
+- test_greedy_algorithim.py
+- This report file
+
+Prompts from the conversation
+
+Prompt 1:
+Write a prompt for another gpt-5.6-sol to rewrite the greedy algorithim
+into one that does not require a canidate pool
+
+Use this prompt:
+
+You are working in this repository:
+
+/home/otho/Desktop/Anthropic/Reinforcement_Learning/Learned-Iterations-
+Column-Geneartion-Dec-3-2026
+
+Rewrite greedy_algorithim.py so the greedy algorithm constructs an
+initial feasible CVRP route set directly from a NetworkX routing graph.
+It must no longer require a pre-existing candidate route pool.
+
+First inspect:
+
+- greedy_algorithim.py
+- column_generation_cvrp.py
+- routing_problem.py
+- routing_graphs.py
+- dynamic_programming.py
+- test_dynamic_programming.py
+
+Do not inspect or use someone_elses_work_for_reference/.
+
+Goal
+
+Replace the current route-selection algorithm with a deterministic route-
+construction heuristic that produces the initial columns required by the
+restricted master problem.
+
+The routing graph contains:
+
+- Nodes with node_type equal to "customer" or "depot".
+- Customer nodes with a nonnegative demand attribute.
+- Depot nodes with demand 0.
+- Edges with a nonnegative weight attribute.
+- Graph metadata including capacity, max_vehicles, and optionally
+  max_distance.
+
+Required interface
+
+Implement a clearly named public function such as:
+
+def build_greedy_routes(
+    routing_graph,
+    *,
+    capacity=None,
+    max_vehicles=None,
+    max_route_distance=None,
+    weight="weight",
+):
+    ...
+
+Return an object or tuple containing:
+
+1. route_paths:
+   A list of closed routes. Every route must begin and end at the same
+   depot.
+
+2. route_incidence:
+   A list of dictionaries. For each route, map every customer ID to 1 if
+   the route visits that customer and 0 otherwise.
+
+3. route_costs:
+   A list containing the total edge cost of each route.
+
+The three lists must have the same length and matching indices.
+
+Required behavior
+
+- Cover every customer exactly once.
+- Never place the same customer in multiple routes.
+- Respect vehicle capacity.
+- Respect max_route_distance when it is finite.
+- Use at most max_vehicles routes.
+- Ensure every route returns to the depot where it started.
+- Support multiple depots.
+- Never include one depot inside a route belonging to another depot.
+- Use graph metadata when explicit arguments are not supplied.
+- Validate demands, capacities, distances, edge costs, node types, and
+  missing edges.
+- Be deterministic: identical graph input must produce identical routes.
+- Raise a descriptive ValueError when the heuristic cannot construct a
+  feasible solution.
+- Before attempting construction, reject obvious fleet infeasibility when
+  total customer demand exceeds capacity * max_vehicles.
+- Reject any individual customer whose demand exceeds vehicle capacity.
+
+Greedy strategy
+
+Use a direct route-building heuristic, not candidate-route enumeration.
+
+Use this deterministic strategy:
+
+1. Process difficult customers first, primarily by decreasing demand.
+2. Maintain up to max_vehicles active routes.
+3. For each unassigned customer, evaluate every feasible insertion
+   position in every existing route.
+4. Calculate the incremental travel cost of each insertion.
+5. Reject insertions violating capacity or maximum route distance.
+6. Choose the feasible insertion with the smallest incremental cost,
+   using stable node/depot/route indices as deterministic tie-breakers.
+7. If no existing route can accept the customer, open a new route at the
+   depot giving the cheapest closed route depot -> customer -> depot.
+8. If the greedy construction reaches a dead end, perform a bounded
+   deterministic repair or backtracking step instead of silently returning
+   an infeasible solution.
+9. If repair cannot obtain feasibility, raise ValueError explaining why
+   construction failed.
+
+Integration expectations
+
+Do not implement the full column-generation loop in this task.
+
+Update column_generation_cvrp.py only as much as necessary so
+CVRP._initialize_routes() can call the new greedy constructor and assign:
+
+self.routes
+self.route_incidence
+self.route_costs
+
+Remove the old assumption that build_greedy_solution() receives candidate
+routes. MasterProblem.setup() should receive the already-constructed
+route lists and should not rerun the old candidate-pool selector.
+
+For a successfully constructed initial solution, all initial routes are
+the initial feasible master solution, so set the Gurobi MIP-start values
+appropriately.
+
+Preserve the route-based master formulation:
+
+- One master variable per route.
+- Exactly one visit per customer.
+- At most max_vehicles selected routes.
+
+Do not modify dynamic_programming.py or implement the pricing-loop
+connection as part of this task.
+
+Testing
+
+Add focused tests for:
+
+- A feasible single-depot instance.
+- A feasible multi-depot instance.
+- Every customer covered exactly once.
+- Capacity enforcement.
+- Maximum-distance enforcement.
+- Routes returning to their starting depot.
+- Deterministic results.
+- An individual demand exceeding capacity.
+- Total demand exceeding fleet capacity.
+- A case where greedy insertion requires repair/backtracking.
+- Missing or invalid graph attributes.
+- Route paths, incidence dictionaries, and costs remaining index-aligned.
+
+Run the focused tests and syntax checks. Do not run tests inside
+someone_elses_work_for_reference/.
+
+Important current configuration issue
+
+The current generated example has 100 customer demands totaling 4,966.
+With 10 trucks of capacity 206, total fleet capacity is only 2,060. At
+least 25 trucks are required by capacity alone. Do not hide or work
+around this infeasibility. The route constructor must raise a clear error
+unless the example configuration is changed separately.
+
+Preserve unrelated user edits. Explain the final algorithm, files
+changed, test results, and any remaining limitations.
+
+Prompt 2:
+implemnet
+
+Prompt 3:
+The main limitation is that repair stops after 50,000 explored states and
+reports a descriptive ValueError; the constructor also intentionally requires
+direct edges between all customer pairs and between every depot/customer pair.
+Elaborate. What do you mean by repair?
+
+Prompt 4:
+has this greedy algoirhtim been tested yet?
+
+Prompt 5:
+follow instructions.txt in ai_summaries

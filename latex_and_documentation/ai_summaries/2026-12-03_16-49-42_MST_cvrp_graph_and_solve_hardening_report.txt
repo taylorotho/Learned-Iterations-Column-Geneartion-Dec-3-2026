@@ -1,0 +1,44 @@
+CVRP Graph Integration and Solve Hardening Report — 2026-12-03 16:49:42 MST
+
+Brief description
+This conversation assessed what remained necessary for column_generation_cvrp.py to become functional, then implemented the requested graph/pricing integration and hardened final solve workflow. The CVRP object now derives its inputs from one routing graph and initializes the ESPPRC pricing solver, while solve() now checks optimization statuses, safely handles repeat attempts, validates the selected CVRP routes, and returns a structured result. Full end-to-end execution still depends on implementing the column-generation loop, and runtime tests were blocked because NetworkX is not installed in the active Python environment.
+
+Design and authorship
+- The human selected implementation items 2 and 5 from the AI's initial gap analysis.
+- The existing route-based master formulation, ESPPRC pricing algorithm, greedy route constructor, and restricted-master approach predated these requested edits and were not designed in this conversation.
+- The AI designed and implemented the graph-centered CVRP constructor interface, input validation, automatic SubProblem/ESPPRCSolver setup, CVRPSolution result type, solver-status checks, repeated-attempt reset behavior, and final route validation.
+- Concurrent edits had already changed the greedy initialization interface while this work was in progress. The AI preserved those edits and applied solve hardening to the updated file.
+
+Files edited or created
+- column_generation_cvrp.py: edited to accept a routing graph as the single source of customers, depots, demands, capacity, fleet size, and edge costs; initialize route pricing automatically; introduce CVRPSolution; validate solver output; and return a structured solution.
+- latex_and_documentation/ai_summaries/2026-12-03_16-49-42_MST_cvrp_graph_and_solve_hardening_report.txt: created as the required conversation report.
+
+Implemented graph/pricing integration
+- CVRP now accepts routing_graph with optional capacity, max_vehicles, and edge-weight-name overrides.
+- The graph is copied so overrides do not mutate the caller's graph.
+- Customers and depots are identified from node_type attributes.
+- Customer demands, vehicle capacity, fleet size, and edge travel costs are validated.
+- Demands remain part of CVRP because the pricing problem needs them for capacity feasibility even though the route master does not use them directly.
+- SubProblem.setup() is called during CVRP construction, connecting the same graph to ESPPRCSolver.
+
+Implemented solve hardening
+- Added the immutable CVRPSolution result record with status, readable status name, objective, LP bound, selected route indices and paths, selected variable values, and iteration statistics.
+- solve() clears stale solution state and rebuilds a master model after a prior solve attempt.
+- LP and restricted-MIP statuses must be optimal before their attributes are read.
+- Selected binary values are checked for integrality.
+- Final routes are checked for fleet count, depot start/return, elementary customer visits, path/incidence agreement, capacity, existing travel edges, route-cost agreement, and exact customer coverage.
+- The final objective is checked against the sum of selected route costs.
+- The validated structured result is returned and stored in last_result.
+
+Verification and remaining limitations
+- Python syntax compilation of column_generation_cvrp.py succeeded after both requested changes.
+- Targeted pytest collection failed because NetworkX is not installed in the current environment.
+- The configured example was found to be infeasible as currently parameterized: total demand is 4,966 while ten vehicles of capacity 206 provide total capacity 2,060.
+- _generate_routes() still contains a NotImplementedError, so the pricing iterations and column additions must be implemented before solve() can run end to end.
+- The final integer solve remains a restricted-master heuristic rather than exact branch-and-price.
+
+User prompts
+1. "Wjat is needed for column_generation_cvrp to be fully functinoal"
+2. "do step number 2"
+3. "implement 5"
+4. "follow instructions.txt in ai_summaries"

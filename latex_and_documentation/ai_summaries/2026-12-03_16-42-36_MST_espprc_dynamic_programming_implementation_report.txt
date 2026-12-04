@@ -1,0 +1,46 @@
+ESPPRC Dynamic-Programming Implementation Report — 2026-12-03 16:42:36 MST
+
+Brief description
+The AI implemented a multi-depot, capacity-constrained elementary shortest-path pricing solver for CVRP column generation using best-first label-setting, customer-set/resource dominance, dual-adjusted reduced costs, and bounded search. The user supplied the desired behavior and a conventional ESPPRC example; the algorithmic pattern is standard in the human-authored vehicle-routing literature, while the repository-specific API, graph integration, validation, and tests were designed and written by the AI.
+
+Implementation and design attribution
+- The user required dynamic programming over the graph from routing_problem, automatic customer/depot identification, capacity from routing_graphs, dual prices in the label reduced cost, and critically, dominance.
+- The user supplied a detailed Hexaly CVRP description and an example Python ESPPRC label-setting solver as design guidance.
+- ESPPRC label-setting and resource dominance are conventional algorithms from the vehicle-routing and column-generation literature; neither the user nor the AI originated the underlying method.
+- The AI designed and implemented this project's concrete multi-depot adaptation, public result types and API, deterministic heap ordering, resource validation, fleet-dual support, search caps, terminal-route deduplication, graph metadata wiring, and focused tests.
+
+Files edited or created
+- dynamic_programming.py: replaced the four-line placeholder with PricedRoute and PricingResult result objects, customer/depot discovery, best-first ESPPRC label expansion, capacity and distance resources, elementary-route bit masks, per-depot dominance buckets, parent-based path reconstruction, reduced-cost pricing, route-set deduplication, max-label/time limits, and the ESPPRCSolver wrapper.
+- routing_graphs.py: added max_distance as the configurable default maximum route distance; truck_capacity remains the default capacity source.
+- routing_problem.py: added capacity and max_distance to the generated NetworkX graph metadata so the pricing solver receives its resources directly from the routing graph.
+- test_dynamic_programming.py: created five tests covering node-role discovery, closed and capacity-feasible routes, reduced-cost calculations, fleet-dual application, dominance activity, distance limits, and graceful label-cap termination.
+- latex_and_documentation/ai_summaries/2026-12-03_16-42-36_MST_espprc_dynamic_programming_implementation_report.txt: created by the AI to document this conversation.
+
+Technical behavior
+- A label records its origin depot, current node, parent label, visited-customer bit mask, accumulated load, traveled distance, reduced cost, and active/dominated state.
+- A label can dominate another label only at the same current node and origin depot, with a subset visited mask and no-worse reduced cost, load, and distance. Exact ties are resolved by insertion order.
+- Every generated route contains at least one customer, visits no customer twice, respects capacity and maximum distance, and starts and ends at the same depot.
+- Route reduced cost is travel cost minus all visited-customer coverage duals minus the optional fleet-constraint dual.
+- Negative routes are sorted by reduced cost, and only the cheapest visit order for each depot/customer-set master column is retained.
+- Search can stop safely at max_labels or time_limit_seconds and reports exhausted=False when it returns a partial result.
+
+Verification
+- Python syntax compilation passed for dynamic_programming.py, routing_problem.py, routing_graphs.py, and test_dynamic_programming.py.
+- All five focused unit tests passed using a temporary NetworkX installation in /tmp.
+- A bounded smoke test on the actual generated graph identified 100 customers, 5 depots, and capacity 206, returned three negative-reduced-cost routes, and correctly reported exhausted=False after reaching the configured 1,000-label cap.
+- git diff --check passed.
+- The temporary NetworkX test directory, Python cache, patch backup, and preserved placeholder were removed after verification; NetworkX remains a required project runtime dependency but was not installed into the repository or system Python.
+
+User prompts
+
+1. The user pasted the complete Hexaly Capacitated Vehicle Routing Problem article/model and a Python ESPPRC example, then requested:
+   "In this model, we will do dynamic programming. You will recieve a graph of distances/weights and demand from routing_problem. Using that graph (and also recieving which nodes are depots vs customers) do the following: make customer ID's and depot ID's. Capacity for deamnd comes from routing_graphs (also in routing_problem). Then run dynamic programming to get routes. It is critical to implement dominance. We also input dual prices and computes reduced costs as a label too. This should be pretty conventional dynamic programming for routing problem.s. [...] Here is an example"
+
+2. "follow instructions.txt in ai_summaries"
+
+AI responses and actions summarized
+- Inspected routing_problem.py, routing_graphs.py, dynamic_programming.py, the column-generation scaffold, README, Git status, and recent history.
+- Determined that the graph already marked node roles and customer demands but did not carry capacity/distance metadata, and that dynamic_programming.py was only a placeholder.
+- Implemented and documented the dominance-based pricing solver and graph metadata integration.
+- Added tests, temporarily obtained NetworkX only for verification, ran unit and integration checks, and removed generated temporary artifacts.
+- Located the instruction file under latex_and_documentation/ai_summaries after the shorter ai_summaries path did not exist, then created this report.

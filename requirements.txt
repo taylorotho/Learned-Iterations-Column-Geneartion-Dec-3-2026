@@ -1,0 +1,3 @@
+# Runtime dependencies for the CVRP column-generation implementation.
+gurobipy>=12.0,<14
+networkx>=3.2,<4

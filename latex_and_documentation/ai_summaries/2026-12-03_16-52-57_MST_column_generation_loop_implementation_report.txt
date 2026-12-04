@@ -1,0 +1,47 @@
+Column-Generation Loop Implementation Report
+Date/time: 2026-12-03 16:52:57 MST
+
+Brief description
+-----------------
+This conversation completed step 3 of the CVRP implementation: the restricted-master/pricing iteration now solves the LP, extracts duals, prices routes, adds improving nonduplicate columns, records statistics, and terminates only after exhaustive pricing certifies convergence. It also added a guard against falsely reporting convergence after a pricing time/label limit and exposed the total number of negative routes found by the ESPPRC solver.
+
+Prompts
+-------
+1. The user pasted an earlier Codex transcript asking, "Wjat is needed for column_generation_cvrp to be fully functinoal," followed by a gap analysis and the request, "do step number 2."
+2. The active implementation request was: "Implement step 3."
+3. After implementation, the user requested: "follow instructions.txt."
+
+Code implemented and files edited
+---------------------------------
+- column_generation_cvrp.py
+  - Implemented CVRP._generate_routes as the complete LP column-generation loop.
+  - Added restricted-master status validation and extraction of customer and fleet duals.
+  - Connected the dual values to SubProblem.update/ESPPRCSolver.
+  - Converted priced routes into incidence vectors, route paths, and route costs and added them through MasterProblem.update.
+  - Rejected dominated or duplicate columns, including exact duplicate protection inside MasterProblem.update.
+  - Added IncompletePricingError for time- or label-limited pricing that cannot certify convergence.
+  - Added configurable route, label, time, and iteration limits and per-iteration statistics.
+  - Captured the Gurobi objective before adding variables, because addVar invalidates the current solution attributes.
+
+- dynamic_programming.py
+  - Extended PricingResult with negative_route_count so the driver can detect when max_routes truncated an otherwise exhaustive pricing result.
+  - Returned the full negative-route count from price_routes.
+
+- tests/test_column_generation_cvrp.py
+  - Activated/maintained integration specifications for convergence and the known small-instance optimum while concurrent Codex sessions were also editing this test file.
+
+Algorithm design provenance
+---------------------------
+The overall algorithmic requirement came from the human/user's numbered step 3 and the existing route-based column-generation scaffold. The detailed integration design and implementation were produced by the AI: Gurobi status checks, dual propagation, reduced-cost verification, uncapping exhaustive pricing results, duplicate/dominance handling, termination rules, incomplete-pricing errors, and iteration statistics.
+
+Concurrent-work note
+--------------------
+Other Codex processes were editing the same working tree during this conversation. In particular, graph-interface, greedy initialization, final-solve hardening, dependencies, and tests appeared concurrently. This implementation preserved those changes and layered the step-3 loop onto the latest file contents rather than overwriting them.
+
+Verification
+------------
+- Focused suite result: 19 tests passed plus 5 subtests.
+- A separate two-customer integration run began from singleton routes with LP objective 20.0, generated the combined route, and reached the known objective 11.0 in two pricing iterations.
+- A pricing run with max_labels=1 raised IncompletePricingError instead of falsely declaring convergence.
+- Python compilation and git diff whitespace checks passed.
+

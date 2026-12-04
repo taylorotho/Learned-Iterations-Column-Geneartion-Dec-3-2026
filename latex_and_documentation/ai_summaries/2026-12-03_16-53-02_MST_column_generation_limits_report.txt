@@ -1,0 +1,31 @@
+Column-Generation Iteration and Variable-Introduction Limits Report — 2026-12-03 16:53:02 MST
+
+Brief description
+This conversation inspected the CVRP column-generation implementation and identified its stopping and route-column introduction behavior. The AI then changed the default maximum from 1,000 to 10 column-generation iterations and implemented a limit of at most 500 new restricted-master variables per iteration, with pricing configured to initially return up to 500 routes. Python syntax validation succeeded; the focused tests could not run because NetworkX is not installed in the active environment.
+
+Files inspected
+- column_generation_cvrp.py
+- dynamic_programming.py
+- README.md
+- tests/test_column_generation_cvrp.py
+- tests/test_duplicate_columns.py
+
+Files edited
+- column_generation_cvrp.py
+  - Changed the default pricing_max_routes from 10 to 500.
+  - Changed the default max_column_generation_iterations from 1,000 to 10.
+  - Added max_columns_per_iteration with a default of 500.
+  - Added positive-value validation and stored the new setting on the CVRP solver.
+  - Added a guard to the RMP insertion loop so no more than 500 eligible route columns are introduced in one column-generation iteration.
+
+Algorithm and design provenance
+The existing route-based CVRP column-generation algorithm, ESPPRC pricing method, reduced-cost rule, duplicate handling, and Gurobi column construction were already present in the repository and were not designed in this conversation. The user specified the new iteration count and variable-introduction count. The AI designed and implemented the repository-specific max_columns_per_iteration parameter, validation, and insertion-loop guard needed to enforce the requested per-iteration cap.
+
+Verification
+- python3 -m py_compile column_generation_cvrp.py: passed.
+- pytest -q tests/test_column_generation_cvrp.py tests/test_duplicate_columns.py: both test modules were skipped because the active Python environment lacks NetworkX.
+
+User prompts
+1. "does column generation include a max iteration count? What is the varaiable introduction?"
+2. "make the max iteraiton count to 10, the variable introduction count to the RMP at each iteration to 500"
+3. "follow instructions.txt"

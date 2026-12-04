@@ -1,0 +1,56 @@
+Step 6 Test and Installation Infrastructure Report - 2026-12-03 16:52:51 MST
+
+Brief description
+Implemented the dependency, Gurobi setup, pytest-discovery, and CVRP testing
+infrastructure requested in step 6. The resulting isolated test suite covers
+initial routes, column insertion, convergence, infeasibility, duplicate-column
+filtering, and a two-customer instance with a known optimum; all six tests pass.
+
+Prompts
+1. "Implement step 6". The supplied conversation defined step 6 as adding:
+   - a dependency file for compatible gurobipy and networkx versions;
+   - Gurobi license/setup documentation;
+   - pytest configuration excluding someone_elses_work_for_reference; and
+   - unit/integration tests for initial routes, column addition, convergence,
+     infeasibility, duplicate columns, and a small known-optimum instance.
+2. "implmeent"
+3. "follow instructions.txt"
+
+Implementation and design attribution
+The user selected the scope by requesting step 6 and supplied the required
+test categories. Codex (AI) designed and implemented the dependency ranges,
+test isolation, license documentation, fixtures, small deterministic CVRP
+instance, duplicate-pricing stub, assertions, and verification workflow. This
+step did not design or change the CVRP/ESPPRC algorithms themselves; it tested
+the algorithm code already present in column_generation_cvrp.py,
+dynamic_programming.py, and greedy_algorithim.py.
+
+Files created or edited by Codex for step 6
+- requirements.txt: runtime version ranges for gurobipy and networkx.
+- requirements-dev.txt: pytest plus the runtime requirements.
+- pytest.ini: test discovery limited to tests/, preventing collection of the
+  independent someone_elses_work_for_reference project.
+- GUROBI_SETUP.md: virtual-environment installation, license activation,
+  GRB_LICENSE_FILE, verification, security, and test instructions.
+- .gitignore: ignores .venv, pytest caches, Python caches, and bytecode.
+- tests/conftest.py: makes the repository's flat Python modules importable
+  under pytest 9.
+- tests/test_column_generation_cvrp.py: tests initial route feasibility and
+  alignment, master column addition, fleet infeasibility, convergence, and the
+  known optimum.
+- tests/test_duplicate_columns.py: verifies that a duplicate route returned by
+  pricing is not added to the restricted master.
+
+Environment and verification
+- Created an ignored repository-local .venv.
+- Installed gurobipy 13.0.3, networkx 3.7, and pytest 9.2.0 from the declared
+  compatible ranges.
+- Confirmed that the available Gurobi license can create and optimize models.
+- Final command: .venv/bin/pytest -q
+- Final result: 6 passed in 0.06 seconds.
+- Python syntax compilation passed for the solver and new tests.
+
+Notes
+The Linux bubblewrap sandbox repeatedly failed while updating existing files.
+Repository-local edits were still completed, and a stale apply_patch process
+was terminated after it remained hung for approximately thirteen minutes.
