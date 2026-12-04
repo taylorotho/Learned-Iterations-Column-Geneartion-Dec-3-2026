@@ -109,7 +109,7 @@ class MasterProblem:
                     route_incidence[route][customer] * self.vars[route]
                     for route in range(num_routes)
                 )
-                == 1
+                >= 1
                 for customer in customers
             ),
             name="Coverage",
