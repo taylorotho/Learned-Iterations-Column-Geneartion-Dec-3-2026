@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from typing import Hashable, NamedTuple
 
 import networkx as nx
@@ -125,7 +126,10 @@ def build_greedy_routes(
     max_vehicles = _vehicle_count(max_vehicles)
 
     if max_route_distance is None:
-        max_route_distance = routing_graph.graph.get("max_distance", math.inf)
+        max_route_distance = routing_graph.graph.get(
+            "greedy_max_distance",
+            routing_graph.graph.get("max_distance", math.inf),
+        )
     try:
         distance_limit = float(max_route_distance)
     except (TypeError, ValueError) as error:
@@ -269,7 +273,18 @@ def build_greedy_routes(
         failed_states.add(signature)
         return False
 
-    if not search(0):
+    original_recursion_limit = sys.getrecursionlimit()
+    required_recursion_limit = 2 * len(customer_order) + 100
+    recursion_limit_changed = required_recursion_limit > original_recursion_limit
+    if recursion_limit_changed:
+        sys.setrecursionlimit(required_recursion_limit)
+    try:
+        search_succeeded = search(0)
+    finally:
+        if recursion_limit_changed:
+            sys.setrecursionlimit(original_recursion_limit)
+
+    if not search_succeeded:
         detail = (
             f" after examining the bounded limit of {MAX_SEARCH_STATES} states"
             if search_limit_hit

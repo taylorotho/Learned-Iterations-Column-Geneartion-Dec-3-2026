@@ -11,6 +11,7 @@ from routing_graphs import (
     customer_count,
     depot_count,
     max_distance,
+    greedy_max_distance,
     number_of_trucks,
     truck_capacity,
 )
@@ -106,6 +107,7 @@ def build_routing_graph(seed: int = 42) -> nx.Graph:
         max_vehicles=number_of_trucks,
         capacity=truck_capacity,
         max_distance=max_distance,
+        greedy_max_distance=greedy_max_distance,
     )
 
     rng = random.Random(seed)

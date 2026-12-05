@@ -1,4 +1,5 @@
 import math
+import sys
 import unittest
 
 import networkx as nx
@@ -99,6 +100,26 @@ class GreedyRouteTests(unittest.TestCase):
         graph = complete_graph((("a", 2),), capacity=1, vehicles=0)
         result = build_greedy_routes(graph, capacity=2, max_vehicles=1)
         self.assertEqual(result.route_paths, [["d0", "a", "d0"]])
+    def test_greedy_distance_metadata_can_be_relaxed_separately(self):
+        graph = complete_graph((("a", 1),), capacity=1, vehicles=1, weight=2)
+        graph.graph["max_distance"] = 3
+        graph.graph["greedy_max_distance"] = 4
+        result = build_greedy_routes(graph)
+        self.assertEqual(result.route_paths, [["d0", "a", "d0"]])
+
+
+
+    def test_search_scales_past_the_python_recursion_limit(self):
+        customers = tuple((f"c{index}", 1) for index in range(150))
+        graph = complete_graph(customers, capacity=150, vehicles=1)
+        original_limit = sys.getrecursionlimit()
+        try:
+            sys.setrecursionlimit(100)
+            result = build_greedy_routes(graph)
+            self.assertEqual(sys.getrecursionlimit(), 100)
+        finally:
+            sys.setrecursionlimit(original_limit)
+        self.assertEqual(len(result.route_paths[0]) - 2, 150)
 
     def test_invalid_and_missing_attributes(self):
         cases = []

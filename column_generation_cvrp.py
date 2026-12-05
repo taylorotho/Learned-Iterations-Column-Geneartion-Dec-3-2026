@@ -181,10 +181,10 @@ class CVRP:
         max_vehicles=None,
         weight="weight",
         pricing_max_routes=500,
-        pricing_max_labels=1_000_000,
+        pricing_max_labels=50_000,
         pricing_time_limit_seconds=None,
-        max_column_generation_iterations=10,
-        max_columns_per_iteration=500,
+        max_column_generation_iterations=200,
+        max_columns_per_iteration=50,
         verbose=True,
     ):
         """Create a CVRP solver from the graph used by route pricing.
