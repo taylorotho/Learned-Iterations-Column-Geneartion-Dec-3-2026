@@ -6,8 +6,7 @@ from Homework 5.
 
 To connect it to column generation, define:
 
-- **State:** the binned preceding-iteration pricing time, normalized L1 change
-  between consecutive master-dual vectors, and remaining ESPRC time.
+- **State:** the binned preceding-iteration pricing time and remaining ESPRC time.
 - **Actions:** every combination of a per-iteration column limit and label
   limit from the standard action space below.
 - **Reward:** a sparse terminal reward equal to the percent improvement of the
@@ -67,11 +66,10 @@ termination action proceeds directly to the final restricted integer master.
 The unlimited label choice is represented by `None`; the cumulative 60-second
 ESPRC budget still applies.
 
-Start with sample-average updates (the default). If training conditions change
-over time, pass a small constant `step_size`, such as `step_size=0.05`.
+The training driver uses a constant learning rate (step_size) of **0.1** by default, which is more robust for the sparse state-action visits and instance-to-instance variance typical of this problem. To use sample-average updates (learning rate = 1/N) instead, pass `step_size=None`.
 
 ## Standard column-generation state
 
-`encode_monte_carlo_cg_state` produces a hashable state containing the previous CG iteration pricing-time bin, normalized L1 change in customer and fleet duals, and the remaining cumulative ESPRC-time bin. The first state uses pricing `0-5`, dual change `NA`, and remaining time `60-50`.
+`encode_monte_carlo_cg_state` produces a hashable state containing the previous CG iteration pricing-time bin and the remaining cumulative ESPRC-time bin. The first state uses pricing `0-5` and remaining time `60-50`. With 9 pricing-time bins and 6 remaining-time bins, the raw state space contains 54 combinations before reachability constraints.
 
 The solver gives all ESPRC calls in one solve a shared 60-second budget. Each iteration’s true-dual ESPRC pricing call consumes that budget. Master-problem and Python overhead time are excluded.

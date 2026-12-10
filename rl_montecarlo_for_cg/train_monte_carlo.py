@@ -9,9 +9,11 @@ across fresh solver instances so their Q values accumulate across episodes.
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from column_generation_cvrp import CVRP, CVRPSolution
@@ -42,6 +44,7 @@ class TrainingEpisode:
     elapsed_seconds: float
     decisions: int
     termination_state: str
+    trajectory: tuple[tuple[Any, Any], ...]  # (state, action) pairs
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,7 @@ def _episode_summary(
     graph_seed: int,
     epsilon: float,
     result: CVRPSolution,
+    trajectory: list[tuple[Any, Any]],
 ) -> TrainingEpisode:
     return TrainingEpisode(
         episode=episode,
@@ -75,6 +79,7 @@ def _episode_summary(
             result.termination_state == "controller_terminated"
         ),
         termination_state=str(result.termination_state),
+        trajectory=tuple(trajectory),
     )
 
 
@@ -141,7 +146,7 @@ def train_monte_carlo(
     epsilon_end: float = 0.05,
     epsilon_decay_fraction: float = 0.6,
     first_visit: bool = True,
-    step_size: float | None = None,
+    step_size: float = 0.1,
     agent_seed: int | None = 0,
     graph_factory: GraphFactory = build_routing_graph,
     solver_factory: SolverFactory = CVRP,
@@ -291,7 +296,7 @@ def train_monte_carlo(
                 dispose()
 
         summary = _episode_summary(
-            episode_index + 1, graph_seed, episode_epsilon, result
+            episode_index + 1, graph_seed, episode_epsilon, result, controller.last_trajectory
         )
         summaries.append(summary)
         if len(summaries) % checkpoint_every == 0:
@@ -307,13 +312,178 @@ def train_monte_carlo(
 
 def _print_progress(summary: TrainingEpisode) -> None:
     print(
-        f"Episode {summary.episode}: seed={summary.graph_seed}, "
+        f"\n{'=' * 80}"
+        f"\nEpisode {summary.episode}: seed={summary.graph_seed}, "
         f"epsilon={summary.epsilon:.6f}, "
         f"reward={summary.reward:.6f}, objective={summary.objective:.6f}, "
         f"decisions={summary.decisions}, "
         f"termination={summary.termination_state}",
         flush=True,
     )
+
+    # Print the state-action trajectory for this episode
+    print(f"\nState-Action Trajectory ({len(summary.trajectory)} decisions):")
+    for idx, (state, action) in enumerate(summary.trajectory, 1):
+        print(f"  {idx}. State: {state}")
+        print(f"     Action: {action}")
+
+    print(f"{'=' * 80}\n", flush=True)
+
+
+def _save_policy_to_files(agent: MonteCarloAgent, base_path: str) -> tuple[Path, Path]:
+    """Save policy and Q-values to both CSV and text files.
+
+    Returns paths to the created CSV and text files.
+    """
+    base = Path(base_path)
+    base.parent.mkdir(parents=True, exist_ok=True)
+
+    csv_path = base.with_suffix('.csv')
+    txt_path = base.with_suffix('.txt')
+
+    q_values = agent.values()
+    policy = agent.policy()
+
+    # Write CSV file
+    with csv_path.open('w', newline='') as csvfile:
+        writer = csv.writer(csvfile)
+        writer.writerow(['state', 'action', 'q_value', 'visits', 'is_greedy'])
+
+        for state in sorted(q_values.keys(), key=str):
+            greedy_action = policy[state]
+            for action, q_val in q_values[state].items():
+                visits = agent._visits.get((state, action), 0)
+                is_greedy = action == greedy_action
+                writer.writerow([
+                    str(state),
+                    str(action),
+                    f"{q_val:.6f}",
+                    visits,
+                    is_greedy
+                ])
+
+    # Write text file
+    with txt_path.open('w') as txtfile:
+        txtfile.write("=" * 80 + "\n")
+        txtfile.write("VISITED STATES AND ACTIONS SUMMARY\n")
+        txtfile.write("=" * 80 + "\n\n")
+
+        if not q_values:
+            txtfile.write("No states visited during training.\n")
+            return csv_path, txt_path
+
+        # Count total state-action pairs
+        total_pairs = sum(len(actions) for actions in q_values.values())
+        total_states = len(q_values)
+
+        txtfile.write(f"Total unique states visited: {total_states}\n")
+        txtfile.write(f"Total unique state-action pairs visited: {total_pairs}\n")
+
+        # Collect visit count statistics
+        visit_counts = []
+        for state in q_values:
+            for action in q_values[state]:
+                pair = (state, action)
+                visits = agent._visits.get(pair, 0)
+                visit_counts.append(visits)
+
+        if visit_counts:
+            txtfile.write(f"\nVisit count statistics:\n")
+            txtfile.write(f"  Min visits: {min(visit_counts)}\n")
+            txtfile.write(f"  Max visits: {max(visit_counts)}\n")
+            txtfile.write(f"  Mean visits: {sum(visit_counts) / len(visit_counts):.2f}\n")
+            txtfile.write(f"  Median visits: {sorted(visit_counts)[len(visit_counts) // 2]}\n")
+
+        # Write learned policy for each state
+        txtfile.write(f"\n{'-' * 80}\n")
+        txtfile.write("LEARNED POLICY (greedy action per state)\n")
+        txtfile.write(f"{'-' * 80}\n")
+
+        for state in sorted(q_values.keys(), key=str):
+            greedy_action = policy[state]
+            greedy_q = q_values[state][greedy_action]
+            pair_visits = agent._visits.get((state, greedy_action), 0)
+
+            txtfile.write(f"\nState: {state}\n")
+            txtfile.write(f"  → Best Action: {greedy_action}\n")
+            txtfile.write(f"    Q-value: {greedy_q:.6f}, Visits: {pair_visits}\n")
+
+            # Show all actions tried for this state
+            actions_for_state = q_values[state]
+            if len(actions_for_state) > 1:
+                txtfile.write(f"  Alternative actions explored ({len(actions_for_state) - 1}):\n")
+                for action in sorted(actions_for_state.keys(), key=lambda a: actions_for_state[a], reverse=True):
+                    if action != greedy_action:
+                        q_val = actions_for_state[action]
+                        visits = agent._visits.get((state, action), 0)
+                        txtfile.write(f"    • {action}: Q={q_val:.6f}, Visits={visits}\n")
+
+        txtfile.write(f"\n{'=' * 80}\n")
+
+    return csv_path, txt_path
+
+
+def _print_visited_states_summary(agent: MonteCarloAgent) -> None:
+    """Print detailed summary of all visited states and actions."""
+    print("\n" + "=" * 80)
+    print("VISITED STATES AND ACTIONS SUMMARY")
+    print("=" * 80)
+
+    # Get all Q-values and visit counts
+    q_values = agent.values()
+
+    if not q_values:
+        print("No states visited during training.")
+        return
+
+    # Count total state-action pairs
+    total_pairs = sum(len(actions) for actions in q_values.values())
+    total_states = len(q_values)
+
+    print(f"\nTotal unique states visited: {total_states}")
+    print(f"Total unique state-action pairs visited: {total_pairs}")
+
+    # Collect visit count statistics
+    visit_counts = []
+    for state in q_values:
+        for action in q_values[state]:
+            pair = (state, action)
+            visits = agent._visits.get(pair, 0)
+            visit_counts.append(visits)
+
+    if visit_counts:
+        print(f"\nVisit count statistics:")
+        print(f"  Min visits: {min(visit_counts)}")
+        print(f"  Max visits: {max(visit_counts)}")
+        print(f"  Mean visits: {sum(visit_counts) / len(visit_counts):.2f}")
+        print(f"  Median visits: {sorted(visit_counts)[len(visit_counts) // 2]}")
+
+    # Print learned policy for each state
+    print(f"\n{'-' * 80}")
+    print("LEARNED POLICY (greedy action per state)")
+    print(f"{'-' * 80}")
+
+    policy = agent.policy()
+    for state in sorted(q_values.keys(), key=str):
+        greedy_action = policy[state]
+        greedy_q = q_values[state][greedy_action]
+        pair_visits = agent._visits.get((state, greedy_action), 0)
+
+        print(f"\nState: {state}")
+        print(f"  → Best Action: {greedy_action}")
+        print(f"    Q-value: {greedy_q:.6f}, Visits: {pair_visits}")
+
+        # Show all actions tried for this state
+        actions_for_state = q_values[state]
+        if len(actions_for_state) > 1:
+            print(f"  Alternative actions explored ({len(actions_for_state) - 1}):")
+            for action in sorted(actions_for_state.keys(), key=lambda a: actions_for_state[a], reverse=True):
+                if action != greedy_action:
+                    q_val = actions_for_state[action]
+                    visits = agent._visits.get((state, action), 0)
+                    print(f"    • {action}: Q={q_val:.6f}, Visits={visits}")
+
+    print(f"\n{'=' * 80}\n")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -326,10 +496,15 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--epsilon-start", type=float, default=1.0)
     parser.add_argument("--epsilon-end", type=float, default=0.05)
     parser.add_argument("--epsilon-decay-fraction", type=float, default=0.6)
-    parser.add_argument("--step-size", type=float)
+    parser.add_argument("--step-size", type=float, default=0.1)
     parser.add_argument("--checkpoint")
     parser.add_argument("--checkpoint-every", type=int, default=1)
     parser.add_argument("--resume-from")
+    parser.add_argument(
+        "--policy-output",
+        default="policy",
+        help="Save learned policy to CSV and text files (default: 'policy' creates policy.csv and policy.txt)",
+    )
     parser.add_argument(
         "--every-visit",
         action="store_true",
@@ -380,6 +555,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"mean_reward={mean_reward:.6f}",
         flush=True,
     )
+
+    # Print detailed visited states summary
+    _print_visited_states_summary(run.agent)
+
+    # Save policy to files if requested
+    if args.policy_output:
+        csv_path, txt_path = _save_policy_to_files(run.agent, args.policy_output)
+        print(f"Policy saved to:\n  CSV: {csv_path}\n  Text: {txt_path}", flush=True)
+
     return 0
 
 

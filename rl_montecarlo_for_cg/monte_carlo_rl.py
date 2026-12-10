@@ -84,19 +84,6 @@ class PricingTimeBin(Enum):
     SECONDS_60_PLUS = "60+"
 
 
-class DualChangeBin(Enum):
-    """Normalized L1 change between consecutive master dual vectors."""
-
-    NA = "NA"
-    CHANGE_0_0_2 = "0-0.2"
-    CHANGE_0_2_0_4 = "0.2-0.4"
-    CHANGE_0_4_0_6 = "0.4-0.6"
-    CHANGE_0_6_0_8 = "0.6-0.8"
-    CHANGE_0_8_1_0 = "0.8-1.0"
-    CHANGE_1_0_1_5 = "1.0-1.5"
-    CHANGE_1_5_PLUS = "1.5+"
-
-
 class RemainingPricingTimeBin(Enum):
     """ESPRC time remaining in the fixed 60-second episode budget."""
 
@@ -113,7 +100,6 @@ class MonteCarloCGState:
     """Standard discrete state used by Monte Carlo CG control."""
 
     pricing_time: PricingTimeBin
-    dual_change: DualChangeBin
     remaining_pricing_time: RemainingPricingTimeBin
 
 
@@ -137,24 +123,6 @@ def discretize_pricing_time(seconds: float) -> PricingTimeBin:
     return PricingTimeBin.SECONDS_60_PLUS
 
 
-def discretize_dual_change(change: float) -> DualChangeBin:
-    """Discretize a nonnegative normalized L1 dual change."""
-    if math.isnan(change) or change < 0:
-        raise ValueError("dual change must be nonnegative")
-    boundaries = (
-        (0.2, DualChangeBin.CHANGE_0_0_2),
-        (0.4, DualChangeBin.CHANGE_0_2_0_4),
-        (0.6, DualChangeBin.CHANGE_0_4_0_6),
-        (0.8, DualChangeBin.CHANGE_0_6_0_8),
-        (1.0, DualChangeBin.CHANGE_0_8_1_0),
-        (1.5, DualChangeBin.CHANGE_1_0_1_5),
-    )
-    for upper_bound, result in boundaries:
-        if change < upper_bound:
-            return result
-    return DualChangeBin.CHANGE_1_5_PLUS
-
-
 def discretize_remaining_pricing_time(seconds: float) -> RemainingPricingTimeBin:
     """Discretize remaining budget, assigning exact bounds to the lower bin."""
     if not math.isfinite(seconds):
@@ -173,26 +141,6 @@ def discretize_remaining_pricing_time(seconds: float) -> RemainingPricingTimeBin
     return RemainingPricingTimeBin.SECONDS_10_0
 
 
-def normalized_dual_change(observation: CGIterationState) -> float | None:
-    """Return normalized L1 change, or None when no previous dual exists."""
-    if not observation.dual_history:
-        return None
-    previous = observation.dual_history[-1]
-    previous_customers = previous.as_dict()
-    current_customers = observation.current_duals.as_dict()
-    if previous_customers.keys() != current_customers.keys():
-        raise ValueError("current and previous dual vectors have different customers")
-    numerator = sum(
-        abs(current_customers[node] - previous_customers[node])
-        for node in current_customers
-    ) + abs(observation.current_duals.fleet_dual - previous.fleet_dual)
-    denominator = sum(abs(value) for value in previous_customers.values())
-    denominator += abs(previous.fleet_dual)
-    if denominator == 0.0:
-        return 0.0 if numerator == 0.0 else math.inf
-    return numerator / denominator
-
-
 def encode_monte_carlo_cg_state(
     observation: CGIterationState,
 ) -> MonteCarloCGState:
@@ -202,12 +150,8 @@ def encode_monte_carlo_cg_state(
         if observation.previous_pricing is None
         else observation.previous_pricing.elapsed_seconds
     )
-    change = normalized_dual_change(observation)
     return MonteCarloCGState(
         pricing_time=discretize_pricing_time(previous_seconds),
-        dual_change=(
-            DualChangeBin.NA if change is None else discretize_dual_change(change)
-        ),
         remaining_pricing_time=discretize_remaining_pricing_time(
             observation.remaining_pricing_seconds
         ),
@@ -410,6 +354,7 @@ class MonteCarloCGController(Generic[State]):
         self.agent = agent
         self.state_encoder = state_encoder or encode_monte_carlo_cg_state
         self.explore = explore
+        self.last_trajectory: list[tuple[State, CGAction]] = []
 
     def select_parameters(self, observation: CGIterationState) -> CGAction:
         """Encode raw CG state and ask the agent for this iteration action."""
@@ -430,4 +375,6 @@ class MonteCarloCGController(Generic[State]):
             )
             for index, (observation, action) in enumerate(decisions)
         ]
+        # Store the encoded state-action pairs for inspection
+        self.last_trajectory = [(t.state, t.action) for t in trajectory]
         self.agent.update(trajectory)
