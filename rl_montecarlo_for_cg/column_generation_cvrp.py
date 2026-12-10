@@ -5,6 +5,7 @@ https://github.com/Gurobi/modeling-examples/tree/master/colgen_cutting_stock
 """
 
 import math
+import time
 from collections import deque
 from dataclasses import dataclass
 
@@ -14,6 +15,7 @@ from gurobipy import GRB
 from cpp_pricing import CppESPPRCSolver
 from cg_controller import (
     CGDualVector,
+    CGTerminationAction,
     CGIterationAction,
     CGIterationState,
     CGPricingSummary,
@@ -27,6 +29,43 @@ from greedy_algorithim import build_greedy_routes, validate_closed_routes
 
 REDUCED_COST_TOLERANCE = 1e-6
 PRICING_TIME_BUDGET_SECONDS = 60.0
+REWARD_GRACE_PERIOD_SECONDS = 5.0 * 60.0
+REWARD_PENALTY_INTERVAL_SECONDS = 15.0
+REWARD_PENALTY_MULTIPLIER = 0.9
+
+
+def calculate_terminal_reward(
+    greedy_objective,
+    integer_objective,
+    elapsed_seconds,
+):
+    """Return percent improvement, penalized per full 15 seconds after 5 minutes."""
+    greedy_objective = float(greedy_objective)
+    integer_objective = float(integer_objective)
+    elapsed_seconds = float(elapsed_seconds)
+    if not all(math.isfinite(value) for value in (
+        greedy_objective, integer_objective, elapsed_seconds
+    )):
+        raise ValueError("reward inputs must be finite")
+    if greedy_objective < 0.0 or integer_objective < 0.0:
+        raise ValueError("reward objectives must be nonnegative")
+    if elapsed_seconds < 0.0:
+        raise ValueError("reward elapsed time must be nonnegative")
+    if greedy_objective == 0.0:
+        if integer_objective != 0.0:
+            raise ValueError("a zero greedy objective requires a zero final objective")
+        percent_improvement = 0.0
+    else:
+        percent_improvement = (
+            (greedy_objective - integer_objective) / greedy_objective * 100.0
+        )
+    penalty_intervals = max(0, math.floor(
+        (elapsed_seconds - REWARD_GRACE_PERIOD_SECONDS)
+        / REWARD_PENALTY_INTERVAL_SECONDS
+    ))
+    return percent_improvement * (
+        REWARD_PENALTY_MULTIPLIER ** penalty_intervals
+    )
 
 
 def _select_spread_candidates(candidates, max_columns):
@@ -78,6 +117,10 @@ class CVRPSolution:
     selected_routes: tuple[tuple, ...]
     route_values: tuple[tuple[int, float], ...]
     iteration_statistics: tuple[dict, ...]
+    greedy_objective: float
+    elapsed_seconds: float
+    reward: float
+    termination_state: str
 
 
 def _status_name(status):
@@ -358,6 +401,10 @@ class CVRP:
         self.last_controller_action = None
         self.termination_state = None
         self.cumulative_pricing_seconds = 0.0
+        self.greedy_objective = None
+        self.episode_elapsed_seconds = 0.0
+        self.episode_reward = None
+        self.episode_decisions = []
         self.last_result = None
         self._reset_episode_state()
         self._solve_started = False
@@ -404,6 +451,10 @@ class CVRP:
         self.last_controller_action = None
         self.termination_state = None
         self.cumulative_pricing_seconds = 0.0
+        self.greedy_objective = None
+        self.episode_elapsed_seconds = 0.0
+        self.episode_reward = None
+        self.episode_decisions.clear()
 
     def _remaining_pricing_time(self):
         return max(
@@ -466,6 +517,7 @@ class CVRP:
     def _generate_routes(self):
         """Generate route columns until true-dual pricing proves convergence."""
         self._initialize_routes()
+        self.greedy_objective = float(sum(self.route_costs))
         self._log("Creating the restricted master problem...")
         self.master.setup(
             self.route_incidence,
@@ -533,6 +585,15 @@ class CVRP:
             action = validated_action(
                 self.controller.select_parameters(observation)
             )
+            self.episode_decisions.append((observation, action))
+            self.last_controller_action = action
+            if isinstance(action, CGTerminationAction):
+                self.termination_state = "controller_terminated"
+                self._log(
+                    "The controller selected termination; proceeding to the "
+                    "restricted integer master."
+                )
+                return
             pricing_max_routes = max(
                 self.pricing_max_routes,
                 action.max_columns_per_iteration,
@@ -628,7 +689,6 @@ class CVRP:
                 elapsed_seconds=iteration_pricing_seconds,
                 columns_added=columns_added,
             )
-            self.last_controller_action = action
             self.dual_history.append(current_vector)
 
             self._log(
@@ -762,6 +822,7 @@ class CVRP:
         self.iteration_statistics.clear()
         self.last_result = None
         self._reset_episode_state()
+        solve_started_at = time.perf_counter()
 
         self._generate_routes()
 
@@ -817,6 +878,12 @@ class CVRP:
                 "restricted-master objective disagrees with selected route costs"
             )
 
+        self.episode_elapsed_seconds = time.perf_counter() - solve_started_at
+        self.episode_reward = calculate_terminal_reward(
+            self.greedy_objective,
+            objective,
+            self.episode_elapsed_seconds,
+        )
         result = CVRPSolution(
             status=status,
             status_name=_status_name(status),
@@ -830,11 +897,19 @@ class CVRP:
             iteration_statistics=tuple(
                 dict(statistics) for statistics in self.iteration_statistics
             ),
+            greedy_objective=self.greedy_objective,
+            elapsed_seconds=self.episode_elapsed_seconds,
+            reward=self.episode_reward,
+            termination_state=self.termination_state,
         )
         self.last_result = result
+        complete_episode = getattr(self.controller, "complete_episode", None)
+        if complete_episode is not None:
+            complete_episode(tuple(self.episode_decisions), self.episode_reward)
         self._log(
             f"Solve complete: status={result.status_name}, "
             f"objective={result.objective:.6f}, "
+            f"reward={result.reward:.6f}, "
             f"selected_routes={len(result.selected_routes)}."
         )
         return result

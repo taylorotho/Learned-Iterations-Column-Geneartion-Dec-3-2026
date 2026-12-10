@@ -67,7 +67,9 @@ Pass `controller=` to `CVRP` to select `pricing_max_labels` and
 with the same two fields). Pricing uses the true current master duals; dual
 stabilization and `alpha` are intentionally not part of the action space.
 
-`MONTE_CARLO_CG_ACTIONS` supplies the standard 49-action Cartesian product: columns `(50, 100, 200, 350, 550, 700, 1000)` and labels `(25,000, 50,000, 100,000, 200,000, 400,000, 800,000, no limit)`. `None` represents no label-count cutoff; the cumulative 60-second ESPRC budget remains active.
+`MONTE_CARLO_CG_PARAMETER_ACTIONS` supplies the 49 parameter combinations: columns `(50, 100, 200, 350, 550, 700, 1000)` and labels `(25,000, 50,000, 100,000, 200,000, 400,000, 800,000, no limit)`. `MONTE_CARLO_CG_ACTIONS` adds `TERMINATE_ACTION` as action 50. Termination skips the next pricing call and solves the current restricted integer master. `None` represents no label-count cutoff; the cumulative 60-second ESPRC budget remains active.
+
+The sparse terminal reward is the percentage improvement of the final restricted integer-master objective over the initial greedy objective. After five minutes of total solve time, the reward is multiplied by `0.9` for every complete additional 15-second interval. The result exposes `greedy_objective`, `elapsed_seconds`, `reward`, and `termination_state`.
 
 Mutable episode state belongs to the `CVRP` instance: its previous dual,
 previous objective and pricing summary, last action, current column count,

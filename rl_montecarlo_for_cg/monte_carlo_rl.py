@@ -41,7 +41,12 @@ from enum import Enum
 import math
 import random
 from typing import Callable, Generic, Hashable, Protocol, Sequence, TypeVar
-from cg_controller import CGIterationAction, CGIterationState
+from cg_controller import (
+    CGAction,
+    CGIterationAction,
+    CGIterationState,
+    TERMINATE_ACTION,
+)
 
 
 State = TypeVar("State", bound=Hashable)
@@ -51,13 +56,17 @@ MAX_COLUMNS_PER_ITERATION_ACTIONS = (50, 100, 200, 350, 550, 700, 1_000)
 MAX_LABELS_PER_ITERATION_ACTIONS = (
     25_000, 50_000, 100_000, 200_000, 400_000, 800_000, None,
 )
-MONTE_CARLO_CG_ACTIONS = tuple(
+MONTE_CARLO_CG_PARAMETER_ACTIONS = tuple(
     CGIterationAction(
         pricing_max_labels=max_labels,
         max_columns_per_iteration=max_columns,
     )
     for max_columns in MAX_COLUMNS_PER_ITERATION_ACTIONS
     for max_labels in MAX_LABELS_PER_ITERATION_ACTIONS
+)
+MONTE_CARLO_CG_ACTIONS: tuple[CGAction, ...] = (
+    *MONTE_CARLO_CG_PARAMETER_ACTIONS,
+    TERMINATE_ACTION,
 )
 
 
@@ -379,7 +388,7 @@ class MonteCarloCGController(Generic[State]):
 
     def __init__(
         self,
-        agent: MonteCarloAgent[State, CGIterationAction],
+        agent: MonteCarloAgent[State, CGAction],
         state_encoder: Callable[[CGIterationState], State] | None = None,
         *,
         explore: bool = True,
@@ -388,7 +397,23 @@ class MonteCarloCGController(Generic[State]):
         self.state_encoder = state_encoder or encode_monte_carlo_cg_state
         self.explore = explore
 
-    def select_parameters(self, observation: CGIterationState) -> CGIterationAction:
+    def select_parameters(self, observation: CGIterationState) -> CGAction:
         """Encode raw CG state and ask the agent for this iteration action."""
         state = self.state_encoder(observation)
         return self.agent.select_action(state, explore=self.explore)
+
+    def complete_episode(
+        self,
+        decisions: Sequence[tuple[CGIterationState, CGAction]],
+        terminal_reward: float,
+    ) -> None:
+        """Learn from a solver-owned decision history and its terminal reward."""
+        trajectory = [
+            Transition(
+                self.state_encoder(observation),
+                action,
+                float(terminal_reward) if index == len(decisions) - 1 else 0.0,
+            )
+            for index, (observation, action) in enumerate(decisions)
+        ]
+        self.agent.update(trajectory)

@@ -41,6 +41,15 @@ class CGIterationAction:
 
 
 @dataclass(frozen=True)
+class CGTerminationAction:
+    """Stop column generation and solve the current restricted integer master."""
+
+
+TERMINATE_ACTION = CGTerminationAction()
+CGAction = CGIterationAction | CGTerminationAction
+
+
+@dataclass(frozen=True)
 class CGDualVector:
     """Hashable customer and fleet dual vector in solver customer order."""
 
@@ -73,7 +82,7 @@ class CGIterationState:
     current_duals: CGDualVector
     dual_history: tuple[CGDualVector, ...]
     previous_pricing: CGPricingSummary | None
-    last_action: CGIterationAction | None
+    last_action: CGAction | None
     cumulative_pricing_seconds: float = 0.0
     remaining_pricing_seconds: float = 60.0
 
@@ -83,7 +92,7 @@ class CGIterationController(Protocol):
 
     def select_parameters(
         self, observation: CGIterationState
-    ) -> CGIterationAction | Mapping[str, object]:
+    ) -> CGAction | Mapping[str, object]:
         """Choose parameters for the current pricing iteration."""
 
 
@@ -98,12 +107,18 @@ class FixedCGController:
         return self.action
 
 
-def validated_action(value: object) -> CGIterationAction:
+def validated_action(value: object) -> CGAction:
     """Convert a controller result to a validated action."""
 
-    if isinstance(value, CGIterationAction):
+    if isinstance(value, (CGIterationAction, CGTerminationAction)):
         return value
     if isinstance(value, Mapping):
+        if value.get("terminate") is True:
+            if len(value) != 1:
+                raise ValueError(
+                    "termination action must contain only terminate=True"
+                )
+            return TERMINATE_ACTION
         missing = {
             "pricing_max_labels",
             "max_columns_per_iteration",
@@ -117,6 +132,7 @@ def validated_action(value: object) -> CGIterationAction:
             max_columns_per_iteration=value["max_columns_per_iteration"],
         )
     raise TypeError(
-        "controller must return CGIterationAction or a mapping with "
-        "pricing_max_labels and max_columns_per_iteration"
+        "controller must return CGIterationAction, CGTerminationAction, "
+        "a mapping with terminate=True, or a mapping with pricing_max_labels "
+        "and max_columns_per_iteration"
     )

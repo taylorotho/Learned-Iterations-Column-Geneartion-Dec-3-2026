@@ -9,6 +9,7 @@ from monte_carlo_rl import (
     MAX_COLUMNS_PER_ITERATION_ACTIONS,
     MAX_LABELS_PER_ITERATION_ACTIONS,
     MONTE_CARLO_CG_ACTIONS,
+    MONTE_CARLO_CG_PARAMETER_ACTIONS,
     MonteCarloAgent,
     MonteCarloCGController,
 )
@@ -44,13 +45,32 @@ def test_standard_action_space_is_the_requested_cartesian_product():
     assert MAX_LABELS_PER_ITERATION_ACTIONS == (
         25_000, 50_000, 100_000, 200_000, 400_000, 800_000, None,
     )
-    assert len(MONTE_CARLO_CG_ACTIONS) == 49
-    assert len(set(MONTE_CARLO_CG_ACTIONS)) == 49
+    assert len(MONTE_CARLO_CG_PARAMETER_ACTIONS) == 49
+    assert len(MONTE_CARLO_CG_ACTIONS) == 50
+    assert len(set(MONTE_CARLO_CG_ACTIONS)) == 50
     assert {
         action.max_columns_per_iteration
-        for action in MONTE_CARLO_CG_ACTIONS
+        for action in MONTE_CARLO_CG_PARAMETER_ACTIONS
     } == set(MAX_COLUMNS_PER_ITERATION_ACTIONS)
     assert {
         action.max_labels_per_iteration
-        for action in MONTE_CARLO_CG_ACTIONS
+        for action in MONTE_CARLO_CG_PARAMETER_ACTIONS
     } == set(MAX_LABELS_PER_ITERATION_ACTIONS)
+
+
+def test_completed_episode_assigns_sparse_terminal_reward_and_updates_agent():
+    action = CGIterationAction(100, 5)
+    agent = MonteCarloAgent([action], gamma=0.5, epsilon=0.0, seed=1)
+    controller = MonteCarloCGController(
+        agent,
+        state_encoder=lambda observation: observation.iteration,
+        explore=False,
+    )
+    duals = CGDualVector((("a", 2.0),), 0.0)
+    first = CGIterationState(1, 10.0, None, 1, duals, (), None, None)
+    second = CGIterationState(2, 9.0, 1.0, 2, duals, (duals,), None, action)
+
+    controller.complete_episode(((first, action), (second, action)), 20.0)
+
+    assert agent.q_value(1, action) == 10.0
+    assert agent.q_value(2, action) == 20.0

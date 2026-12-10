@@ -7,7 +7,7 @@ import pytest
 nx = pytest.importorskip("networkx")
 gp = pytest.importorskip("gurobipy")
 
-from cg_controller import CGIterationAction
+from cg_controller import CGIterationAction, TERMINATE_ACTION
 from column_generation_cvrp import CVRP
 
 
@@ -121,5 +121,23 @@ def test_default_controller_preserves_constructor_values():
 
         assert solver.iteration_statistics[0]["pricing_max_labels"] == 77
         assert solver.iteration_statistics[0]["max_columns_per_iteration"] == 3
+    finally:
+        solver.master.model.dispose()
+
+
+@pytest.mark.gurobi
+def test_termination_action_skips_pricing_and_solves_current_integer_master():
+    controller = RecordingController(TERMINATE_ACTION)
+    solver = CVRP(small_graph(), controller=controller, verbose=False)
+    fake_pricing = EmptyPricing(exhausted=True)
+    solver.subproblem = fake_pricing
+    try:
+        result = solver.solve()
+
+        assert solver.termination_state == "controller_terminated"
+        assert result.termination_state == "controller_terminated"
+        assert fake_pricing.calls == []
+        assert result.objective == result.greedy_objective
+        assert result.reward == pytest.approx(0.0)
     finally:
         solver.master.model.dispose()

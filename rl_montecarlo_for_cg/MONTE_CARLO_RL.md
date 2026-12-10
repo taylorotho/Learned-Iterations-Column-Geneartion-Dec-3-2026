@@ -10,9 +10,11 @@ To connect it to column generation, define:
   between consecutive master-dual vectors, and remaining ESPRC time.
 - **Actions:** every combination of a per-iteration column limit and label
   limit from the standard action space below.
-- **Reward:** the performance objective to maximize. For example, combine
-  objective improvement with penalties for master/pricing time.
-- **Episode end:** convergence, infeasibility, or a safe iteration limit.
+- **Reward:** a sparse terminal reward equal to the percent improvement of the
+  final restricted integer solution over the greedy solution. For each complete
+  15-second interval beyond five minutes, multiply the reward by `0.9`.
+- **Episode end:** the termination action, convergence, the pricing-time limit,
+  or the column-generation iteration limit.
 
 The environment only needs two methods:
 
@@ -40,9 +42,11 @@ learned_policy = agent.policy()
 
 The column choices are `50, 100, 200, 350, 550, 700, 1000`. The label choices
 are `25,000, 50,000, 100,000, 200,000, 400,000, 800,000`, and no
-label-count limit. Their Cartesian product contains 49 actions. The unlimited
-choice is represented by `None`; the cumulative 60-second ESPRC budget still
-applies.
+label-count limit. Their Cartesian product contains 49 parameter actions. `MONTE_CARLO_CG_ACTIONS`
+contains those combinations plus `TERMINATE_ACTION`, for 50 actions total. The
+termination action proceeds directly to the final restricted integer master.
+The unlimited label choice is represented by `None`; the cumulative 60-second
+ESPRC budget still applies.
 
 Start with sample-average updates (the default). If training conditions change
 over time, pass a small constant `step_size`, such as `step_size=0.05`.
