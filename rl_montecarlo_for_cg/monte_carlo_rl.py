@@ -19,7 +19,7 @@ Initialize Q(state, action) = 0
       return = 0
 
       For each step in reverse order:
-          return = reward + gamma * return
+          return = reward + return
 
           If (state, action) has not appeared earlier in the episode:
               visit_count(state, action) += 1
@@ -224,7 +224,12 @@ class Transition(Generic[State, Action]):
 
 
 class EpisodicEnvironment(Protocol[State, Action]):
-    """Minimal interface an environment must provide to ``train``."""
+    """Generic environment interface for ``MonteCarloAgent.train``.
+
+    The CVRP integration does not implement this protocol. ``CVRP.solve`` owns
+    its iteration loop and reports the finished trajectory through
+    ``MonteCarloCGController.complete_episode`` instead.
+    """
 
     def reset(self) -> State:
         """Start a new episode and return its initial state."""
@@ -246,7 +251,7 @@ class MonteCarloAgent(Generic[State, Action]):
 
     Repeat:
         1. Run one full episode and save each state, action, and reward.
-        2. Work backward to find the total discounted reward after each action.
+        2. Work backward to find the total undiscounted reward after each action.
         3. For each state-action pair's first visit, average that total into Q.
         4. Usually choose the action with the largest Q; sometimes explore.
 
@@ -265,7 +270,6 @@ class MonteCarloAgent(Generic[State, Action]):
         self,
         actions: Sequence[Action],
         *,
-        gamma: float = 1.0,
         epsilon: float = 0.1,
         first_visit: bool = True,
         step_size: float | None = None,
@@ -273,21 +277,23 @@ class MonteCarloAgent(Generic[State, Action]):
     ) -> None:
         if not actions:
             raise ValueError("actions must contain at least one action")
-        if not 0.0 <= gamma <= 1.0:
-            raise ValueError("gamma must be between 0 and 1")
         if not 0.0 <= epsilon <= 1.0:
             raise ValueError("epsilon must be between 0 and 1")
         if step_size is not None and not 0.0 < step_size <= 1.0:
             raise ValueError("step_size must be in (0, 1]")
 
         self.actions = tuple(actions)
-        self.gamma = gamma
         self.epsilon = epsilon
         self.first_visit = first_visit
         self.step_size = step_size
         self._random = random.Random(seed)
         self._q: dict[State, dict[Action, float]] = {}
         self._visits: dict[tuple[State, Action], int] = {}
+
+    @property
+    def gamma(self) -> float:
+        """Return the fixed undiscounted return factor."""
+        return 1.0
 
     def q_value(self, state: State, action: Action) -> float:
         """Return Q(state, action), using zero for an unseen pair."""
@@ -317,10 +323,10 @@ class MonteCarloAgent(Generic[State, Action]):
         """Update action values from one complete (or truncated) episode."""
 
         returns = [0.0] * len(episode)
-        discounted_return = 0.0
+        episode_return = 0.0
         for index in range(len(episode) - 1, -1, -1):
-            discounted_return = episode[index].reward + self.gamma * discounted_return
-            returns[index] = discounted_return
+            episode_return = episode[index].reward + episode_return
+            returns[index] = episode_return
 
         seen: set[tuple[State, Action]] = set()
         for transition, sampled_return in zip(episode, returns):
@@ -343,7 +349,11 @@ class MonteCarloAgent(Generic[State, Action]):
         episodes: int,
         max_steps: int | None = None,
     ) -> list[float]:
-        """Sample episodes, update Q, and return each episode's total reward."""
+        """Train on a generic stepwise environment.
+
+        CVRP callers should use ``train_monte_carlo.train_monte_carlo`` because
+        the column-generation solver owns and records its internal decisions.
+        """
 
         if episodes < 0:
             raise ValueError("episodes cannot be negative")
@@ -382,9 +392,13 @@ class MonteCarloAgent(Generic[State, Action]):
         return {state: action_values.copy() for state, action_values in self._q.items()}
 
 
-
 class MonteCarloCGController(Generic[State]):
-    """Adapt a MonteCarloAgent for the column-generation controller API."""
+    """Adapt an agent to solver-owned column-generation episodes.
+
+    ``CVRP.solve`` requests actions through ``select_parameters`` and submits
+    the completed trajectory through ``complete_episode``. No separate
+    ``reset``/``step`` environment adapter is required.
+    """
 
     def __init__(
         self,

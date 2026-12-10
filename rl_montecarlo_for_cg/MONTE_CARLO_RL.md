@@ -16,29 +16,48 @@ To connect it to column generation, define:
 - **Episode end:** the termination action, convergence, the pricing-time limit,
   or the column-generation iteration limit.
 
-The environment only needs two methods:
+For non-CVRP problems, the generic `MonteCarloAgent.train` method accepts a
+stepwise environment with two methods:
 
 ```python
 reset() -> state
 step(action) -> (next_state, reward, done)
 ```
 
-Example setup:
+The CVRP integration deliberately does not implement that protocol: pausing and
+restarting the solver through a second state machine would duplicate its
+column-generation loop.
+
+The CVRP solver already owns the episode trajectory and sends the sparse
+terminal reward to the agent. Train over fresh solver instances with:
 
 ```python
-from monte_carlo_rl import MONTE_CARLO_CG_ACTIONS, MonteCarloAgent
+from train_monte_carlo import train_monte_carlo
 
-agent = MonteCarloAgent(
-    actions=MONTE_CARLO_CG_ACTIONS,
-    gamma=0.95,
-    epsilon=0.10,
-    first_visit=True,
-    seed=0,
+run = train_monte_carlo(
+    episodes=500,
+    epsilon_start=1.0,
+    epsilon_end=0.05,
+    epsilon_decay_fraction=0.6,
+    start_seed=42,
+    agent_seed=0,
 )
-
-training_rewards = agent.train(column_generation_env, episodes=500, max_steps=200)
-learned_policy = agent.policy()
+training_rewards = [episode.reward for episode in run.episodes]
+learned_policy = run.agent.policy()
 ```
+
+The training driver fixes `gamma=1.0` and linearly decays epsilon from `1.0`
+to `0.05` over the first 60% of the requested episodes, then keeps it at
+`0.05`. It shares one agent and controller across episodes and constructs a
+new graph and `CVRP` solver for every episode. Change the fraction with
+`--epsilon-decay-fraction`; use `--solver-verbose` for detailed output.
+
+Checkpoint a run with `--checkpoint PATH`; the default
+`--checkpoint-every 1` writes atomically after every completed episode. Resume
+with `--resume-from PATH` and the same training configuration. The checkpoint
+restores Q-values, visit counts, epsilon, completed summaries, and the random
+generator state. Checkpoints use pickle and must only be loaded from trusted
+sources.
 
 The column choices are `50, 100, 200, 350, 550, 700, 1000`. The label choices
 are `25,000, 50,000, 100,000, 200,000, 400,000, 800,000`, and no

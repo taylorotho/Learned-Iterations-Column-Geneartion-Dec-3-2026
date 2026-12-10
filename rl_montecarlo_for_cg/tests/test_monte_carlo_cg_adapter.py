@@ -60,7 +60,7 @@ def test_standard_action_space_is_the_requested_cartesian_product():
 
 def test_completed_episode_assigns_sparse_terminal_reward_and_updates_agent():
     action = CGIterationAction(100, 5)
-    agent = MonteCarloAgent([action], gamma=0.5, epsilon=0.0, seed=1)
+    agent = MonteCarloAgent([action], epsilon=0.0, seed=1)
     controller = MonteCarloCGController(
         agent,
         state_encoder=lambda observation: observation.iteration,
@@ -72,5 +72,5 @@ def test_completed_episode_assigns_sparse_terminal_reward_and_updates_agent():
 
     controller.complete_episode(((first, action), (second, action)), 20.0)
 
-    assert agent.q_value(1, action) == 10.0
+    assert agent.q_value(1, action) == 20.0
     assert agent.q_value(2, action) == 20.0

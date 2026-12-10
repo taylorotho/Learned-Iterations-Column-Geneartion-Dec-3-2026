@@ -30,6 +30,41 @@ python column_generation_cvrp.py
 The command prints solution and iteration data to the terminal. It does not
 display or save a visualization.
 
+## Train the Monte Carlo controller
+
+Run repeated training episodes with one shared agent and a fresh CVRP solver
+per episode:
+
+```bash
+python train_monte_carlo.py --episodes 500
+```
+
+The driver fixes `gamma=1` and linearly decays epsilon from `1.0` to `0.05`
+over the first 60% of the requested episodes before holding it at `0.05`.
+Change the fraction with `--epsilon-decay-fraction`. Consecutive graph seeds
+start at 42 and solver output is quiet by default; `--help` lists all
+exploration, seed, update, and iteration-limit options.
+
+## Checkpoint and resume
+
+Save the complete agent and training state after every episode by default:
+
+```bash
+python train_monte_carlo.py --episodes 500 --checkpoint rl_model/training.pkl
+```
+
+Resume with the same episode target, seeds, epsilon settings, update settings,
+and solver options:
+
+```bash
+python train_monte_carlo.py --episodes 500 --resume-from rl_model/training.pkl
+```
+
+Use `--checkpoint-every N` to write less frequently. If `--checkpoint` is
+omitted during resume, the source checkpoint is updated. Checkpoints use Python
+pickle so arbitrary tabular states and actions can be restored; load only files
+from trusted sources.
+
 ## Tests
 
 ```bash
@@ -46,6 +81,8 @@ system temporary directory.
 - `column_generation_cvrp.py`: restricted master, pricing loop, validation,
   and final restricted integer solve.
 - `greedy_algorithim.py`: construction of the initial feasible route set.
+- `train_monte_carlo.py`: repeated-solve Monte Carlo training driver.
+- `training_checkpoint.py`: atomic save/load for resumable training state.
 - `cpp_pricing.py` and `esprc.cpp`: production ESPPRC pricing implementation.
 - `dynamic_programming.py`: Python pricing implementation and shared result
   types.
