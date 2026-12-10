@@ -26,6 +26,7 @@ from greedy_algorithim import build_greedy_routes, validate_closed_routes
 
 
 REDUCED_COST_TOLERANCE = 1e-6
+PRICING_TIME_BUDGET_SECONDS = 60.0
 
 
 def _select_spread_candidates(candidates, max_columns):
@@ -227,7 +228,6 @@ class CVRP:
         pricing_time_limit_seconds=None,
         max_column_generation_iterations=30,
         max_columns_per_iteration=500,
-        alpha=0.0,
         controller=None,
         verbose=True,
     ):
@@ -254,7 +254,6 @@ class CVRP:
         default_action = CGIterationAction(
             pricing_max_labels=int(pricing_max_labels),
             max_columns_per_iteration=int(max_columns_per_iteration),
-            alpha=alpha,
         )
         if max_columns_per_iteration < 1:
             raise ValueError("max_columns_per_iteration must be positive")
@@ -326,7 +325,6 @@ class CVRP:
             max_column_generation_iterations
         )
         self.max_columns_per_iteration = int(max_columns_per_iteration)
-        self.alpha = float(alpha)
         self.controller = (
             FixedCGController(default_action) if controller is None else controller
         )
@@ -354,11 +352,12 @@ class CVRP:
         self.routes = []
         self.solution = {}
         self.iteration_statistics = []
-        self.dual_history = deque(maxlen=3)
+        self.dual_history = deque(maxlen=1)
         self.previous_master_objective = None
         self.previous_pricing = None
         self.last_controller_action = None
         self.termination_state = None
+        self.cumulative_pricing_seconds = 0.0
         self.last_result = None
         self._reset_episode_state()
         self._solve_started = False
@@ -397,21 +396,6 @@ class CVRP:
             float(fleet_dual),
         )
 
-    def _stability_center(self, current_duals, current_fleet_dual):
-        """Average the dual vectors from up to three completed iterations."""
-        if not self.dual_history:
-            return self._dual_vector(current_duals, current_fleet_dual)
-        history = [vector.as_dict() for vector in self.dual_history]
-        count = len(history)
-        center = {
-            customer: sum(vector[customer] for vector in history) / count
-            for customer in self.customers
-        }
-        fleet_center = sum(
-            vector.fleet_dual for vector in self.dual_history
-        ) / count
-        return self._dual_vector(center, fleet_center)
-
     def _reset_episode_state(self):
         """Clear solver-owned state before a new column-generation episode."""
         self.dual_history.clear()
@@ -419,6 +403,31 @@ class CVRP:
         self.previous_pricing = None
         self.last_controller_action = None
         self.termination_state = None
+        self.cumulative_pricing_seconds = 0.0
+
+    def _remaining_pricing_time(self):
+        return max(
+            0.0,
+            PRICING_TIME_BUDGET_SECONDS - self.cumulative_pricing_seconds,
+        )
+
+    def _run_pricing(self, duals, **kwargs):
+        """Run one ESPRC call within the remaining cumulative time budget."""
+        remaining = self._remaining_pricing_time()
+        if remaining <= 0.0:
+            raise RuntimeError("ESPRC pricing budget is exhausted")
+        configured_limit = kwargs.get("time_limit_seconds")
+        kwargs["time_limit_seconds"] = (
+            remaining
+            if configured_limit is None
+            else min(float(configured_limit), remaining)
+        )
+        pricing = self.subproblem.update(duals, **kwargs)
+        elapsed_seconds = float(pricing.elapsed_seconds)
+        if not math.isfinite(elapsed_seconds) or elapsed_seconds < 0.0:
+            raise RuntimeError("ESPRC returned an invalid elapsed time")
+        self.cumulative_pricing_seconds += elapsed_seconds
+        return pricing
 
     def _eligible_candidates(
         self,
@@ -478,6 +487,7 @@ class CVRP:
 
         previous_duals = None
         for iteration in range(1, self.max_column_generation_iterations + 1):
+            cumulative_at_iteration_start = self.cumulative_pricing_seconds
             self._log(
                 f"Column-generation iteration {iteration}/"
                 f"{self.max_column_generation_iterations}: solving the master LP..."
@@ -504,7 +514,6 @@ class CVRP:
             previous_duals = self.duals.copy()
             fleet_dual = float(self.master.fleet_constr.Pi)
             current_vector = self._dual_vector(self.duals, fleet_dual)
-            stability_center = self._stability_center(self.duals, fleet_dual)
             observation = CGIterationState(
                 iteration=iteration,
                 master_objective=master_objective,
@@ -515,41 +524,34 @@ class CVRP:
                 ),
                 column_count=len(self.routes),
                 current_duals=current_vector,
-                stability_center=stability_center,
                 dual_history=tuple(self.dual_history),
                 previous_pricing=self.previous_pricing,
                 last_action=self.last_controller_action,
+                cumulative_pricing_seconds=self.cumulative_pricing_seconds,
+                remaining_pricing_seconds=self._remaining_pricing_time(),
             )
             action = validated_action(
                 self.controller.select_parameters(observation)
-            )
-
-            center_duals = stability_center.as_dict()
-            stabilized_duals = {
-                customer: (
-                    action.alpha * center_duals[customer]
-                    + (1.0 - action.alpha) * self.duals[customer]
-                )
-                for customer in self.customers
-            }
-            stabilized_fleet_dual = (
-                action.alpha * stability_center.fleet_dual
-                + (1.0 - action.alpha) * fleet_dual
             )
             pricing_max_routes = max(
                 self.pricing_max_routes,
                 action.max_columns_per_iteration,
             )
+            label_limit_text = (
+                "no limit"
+                if action.pricing_max_labels is None
+                else f"{action.pricing_max_labels}"
+            )
+
 
             self._log(
                 f"Master LP objective is {master_objective:.6f}. Running route "
-                f"pricing with max_labels={action.pricing_max_labels}, "
-                f"max_columns={action.max_columns_per_iteration}, and "
-                f"alpha={action.alpha:.3f}..."
+                f"pricing with max_labels={label_limit_text} and "
+                f"max_columns={action.max_columns_per_iteration}..."
             )
-            pricing = self.subproblem.update(
-                stabilized_duals,
-                fleet_dual=stabilized_fleet_dual,
+            pricing = self._run_pricing(
+                self.duals,
+                fleet_dual=fleet_dual,
                 capacity=self.capacity,
                 max_routes=pricing_max_routes,
                 max_labels=action.pricing_max_labels,
@@ -580,52 +582,6 @@ class CVRP:
                 action.max_columns_per_iteration,
             )
 
-            # Stabilized pricing may miss columns that are improving under the
-            # true master duals. Reprice with true duals before convergence.
-            certification_pricing = None
-            duals_were_stabilized = (
-                any(
-                    not math.isclose(
-                        stabilized_duals[customer],
-                        self.duals[customer],
-                        rel_tol=0.0,
-                        abs_tol=1e-15,
-                    )
-                    for customer in self.customers
-                )
-                or not math.isclose(
-                    stabilized_fleet_dual,
-                    fleet_dual,
-                    rel_tol=0.0,
-                    abs_tol=1e-15,
-                )
-            )
-            if pricing.exhausted and not selected_candidates and duals_were_stabilized:
-                self._log(
-                    "Stabilized pricing found no eligible columns; repricing "
-                    "with true master duals to certify convergence."
-                )
-                certification_pricing = self.subproblem.update(
-                    self.duals,
-                    fleet_dual=fleet_dual,
-                    capacity=self.capacity,
-                    max_routes=pricing_max_routes,
-                    max_labels=action.pricing_max_labels,
-                    time_limit_seconds=self.pricing_time_limit_seconds,
-                    weight=self.weight,
-                    verbose=self.verbose,
-                )
-                eligible_candidates = self._eligible_candidates(
-                    certification_pricing,
-                    best_cost_by_incidence,
-                    self.duals,
-                    fleet_dual,
-                )
-                selected_candidates = _select_spread_candidates(
-                    eligible_candidates,
-                    action.max_columns_per_iteration,
-                )
-
             columns_added = 0
             for signature, priced_route, _reduced_cost in selected_candidates:
                 incidence = {
@@ -640,6 +596,10 @@ class CVRP:
                 best_cost_by_incidence[signature] = priced_route.true_cost
                 columns_added += 1
 
+
+            iteration_pricing_seconds = (
+                self.cumulative_pricing_seconds - cumulative_at_iteration_start
+            )
             self.iteration_statistics.append(
                 {
                     "iteration": iteration,
@@ -650,34 +610,22 @@ class CVRP:
                     "negative_routes_found": pricing.negative_route_count,
                     "pricing_exhausted": pricing.exhausted,
                     "pricing_labels": pricing.labels_created,
-                    "pricing_seconds": pricing.elapsed_seconds,
+                    "pricing_seconds": iteration_pricing_seconds,
+                    "cumulative_pricing_seconds": self.cumulative_pricing_seconds,
+                    "remaining_pricing_seconds": self._remaining_pricing_time(),
                     "pricing_max_labels": action.pricing_max_labels,
                     "max_columns_per_iteration": action.max_columns_per_iteration,
-                    "alpha": action.alpha,
                     "current_duals": self.duals.copy(),
                     "current_fleet_dual": fleet_dual,
-                    "stability_center": center_duals,
-                    "stability_center_fleet_dual": stability_center.fleet_dual,
-                    "stabilized_duals": stabilized_duals.copy(),
-                    "stabilized_fleet_dual": stabilized_fleet_dual,
-                    "convergence_certification_performed": (
-                        certification_pricing is not None
-                    ),
-                    "convergence_certification_exhausted": (
-                        None
-                        if certification_pricing is None
-                        else certification_pricing.exhausted
-                    ),
                 }
             )
 
-            completed_pricing = certification_pricing or pricing
             self.previous_master_objective = master_objective
             self.previous_pricing = CGPricingSummary(
-                exhausted=completed_pricing.exhausted,
-                labels_created=completed_pricing.labels_created,
-                negative_route_count=completed_pricing.negative_route_count,
-                elapsed_seconds=completed_pricing.elapsed_seconds,
+                exhausted=pricing.exhausted,
+                labels_created=pricing.labels_created,
+                negative_route_count=pricing.negative_route_count,
+                elapsed_seconds=iteration_pricing_seconds,
                 columns_added=columns_added,
             )
             self.last_controller_action = action
@@ -688,8 +636,16 @@ class CVRP:
                 f"the master now contains {len(self.routes)} routes; "
                 f"{dual_sign_changes} dual variables changed sign."
             )
-            convergence_pricing = certification_pricing or pricing
-            if convergence_pricing.exhausted and columns_added == 0:
+            if self._remaining_pricing_time() <= 0.0:
+                self.termination_state = "pricing_time_limit"
+                self._log(
+                    "The cumulative 60-second ESPRC budget is exhausted; "
+                    "stopping column generation."
+                )
+                self.master.model.optimize()
+                return
+
+            if pricing.exhausted and columns_added == 0:
                 self.termination_state = "converged"
                 self._log("No improving columns remain; column generation converged.")
                 return

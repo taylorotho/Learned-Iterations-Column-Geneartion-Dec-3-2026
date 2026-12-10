@@ -59,10 +59,18 @@ values. Customer nodes require `node_type="customer"` and a nonnegative
 finite, nonnegative `weight`. Optional `max_distance` and
 `greedy_max_distance` graph values limit priced and initial routes.
 
-## Per-iteration controller and stabilization
+## Per-iteration controller
 
-Pass `controller=` to `CVRP` to select `pricing_max_labels`, `max_columns_per_iteration`, and `alpha` once per CG iteration. The controller implements `select_parameters(observation)` and returns `CGIterationAction` (or a mapping with the same three fields).
+Pass `controller=` to `CVRP` to select `pricing_max_labels` and
+`max_columns_per_iteration` once per CG iteration. The controller implements
+`select_parameters(observation)` and returns `CGIterationAction` (or a mapping
+with the same two fields). Pricing uses the true current master duals; dual
+stabilization and `alpha` are intentionally not part of the action space.
 
-The smoothing convention is `stabilized = alpha * stability_center + (1 - alpha) * current_dual`, with `0 <= alpha < 1`. The center is the componentwise average of the preceding three completed dual vectors; the first iteration uses its current dual as the center. The default controller uses the constructor values and `alpha=0`.
+`MONTE_CARLO_CG_ACTIONS` supplies the standard 49-action Cartesian product: columns `(50, 100, 200, 350, 550, 700, 1000)` and labels `(25,000, 50,000, 100,000, 200,000, 400,000, 800,000, no limit)`. `None` represents no label-count cutoff; the cumulative 60-second ESPRC budget remains active.
 
-Mutable episode state belongs to the `CVRP` instance: its rolling dual history, previous objective and pricing summary, last action, current column count, and termination state. `MonteCarloCGController` converts each immutable `CGIterationState` into a hashable agent state with a caller-supplied encoder. The generic agent should keep only learning state (Q values, visit counts, exploration settings, and RNG).
+Mutable episode state belongs to the `CVRP` instance: its previous dual,
+previous objective and pricing summary, last action, current column count,
+cumulative pricing time, and termination state. `MonteCarloCGController`
+converts each immutable `CGIterationState` into the standard hashable state or
+uses a caller-supplied encoder. The generic agent keeps only learning state.

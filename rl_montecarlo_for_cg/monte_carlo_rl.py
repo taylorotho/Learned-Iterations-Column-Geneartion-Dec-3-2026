@@ -4,10 +4,41 @@ The agent is intended for discrete decisions such as choosing how many columns
 to add during a column-generation iteration.  A state and an action may be any
 hashable Python value.
 """
-
 from __future__ import annotations
 
+"""
+
+Psuedocode
+Initialize Q(state, action) = 0
+  Initialize visit_count(state, action) = 0
+
+  For each episode:
+      Generate an episode using an epsilon-greedy policy
+      Store each (state, action, reward)
+
+      return = 0
+
+      For each step in reverse order:
+          return = reward + gamma * return
+
+          If (state, action) has not appeared earlier in the episode:
+              visit_count(state, action) += 1
+
+              Q(state, action) +=
+                  (return - Q(state, action))
+                  / visit_count(state, action)
+
+      Update the policy:
+          Usually choose the action with the largest Q value
+          Occasionally choose a random action for exploration
+
+  For this project, an action contains:
+  (pricing_max_labels, max_columns_per_iteration)"""
+
+
 from dataclasses import dataclass
+from enum import Enum
+import math
 import random
 from typing import Callable, Generic, Hashable, Protocol, Sequence, TypeVar
 from cg_controller import CGIterationAction, CGIterationState
@@ -15,6 +46,163 @@ from cg_controller import CGIterationAction, CGIterationState
 
 State = TypeVar("State", bound=Hashable)
 Action = TypeVar("Action", bound=Hashable)
+
+MAX_COLUMNS_PER_ITERATION_ACTIONS = (50, 100, 200, 350, 550, 700, 1_000)
+MAX_LABELS_PER_ITERATION_ACTIONS = (
+    25_000, 50_000, 100_000, 200_000, 400_000, 800_000, None,
+)
+MONTE_CARLO_CG_ACTIONS = tuple(
+    CGIterationAction(
+        pricing_max_labels=max_labels,
+        max_columns_per_iteration=max_columns,
+    )
+    for max_columns in MAX_COLUMNS_PER_ITERATION_ACTIONS
+    for max_labels in MAX_LABELS_PER_ITERATION_ACTIONS
+)
+
+
+class PricingTimeBin(Enum):
+    """Elapsed ESPRC time for the preceding CG iteration."""
+
+    SECONDS_0_5 = "0-5"
+    SECONDS_5_10 = "5-10"
+    SECONDS_10_15 = "10-15"
+    SECONDS_15_20 = "15-20"
+    SECONDS_20_30 = "20-30"
+    SECONDS_30_40 = "30-40"
+    SECONDS_40_50 = "40-50"
+    SECONDS_50_60 = "50-60"
+    SECONDS_60_PLUS = "60+"
+
+
+class DualChangeBin(Enum):
+    """Normalized L1 change between consecutive master dual vectors."""
+
+    NA = "NA"
+    CHANGE_0_0_2 = "0-0.2"
+    CHANGE_0_2_0_4 = "0.2-0.4"
+    CHANGE_0_4_0_6 = "0.4-0.6"
+    CHANGE_0_6_0_8 = "0.6-0.8"
+    CHANGE_0_8_1_0 = "0.8-1.0"
+    CHANGE_1_0_1_5 = "1.0-1.5"
+    CHANGE_1_5_PLUS = "1.5+"
+
+
+class RemainingPricingTimeBin(Enum):
+    """ESPRC time remaining in the fixed 60-second episode budget."""
+
+    SECONDS_60_50 = "60-50"
+    SECONDS_50_40 = "50-40"
+    SECONDS_40_30 = "40-30"
+    SECONDS_30_20 = "30-20"
+    SECONDS_20_10 = "20-10"
+    SECONDS_10_0 = "10-0"
+
+
+@dataclass(frozen=True)
+class MonteCarloCGState:
+    """Standard discrete state used by Monte Carlo CG control."""
+
+    pricing_time: PricingTimeBin
+    dual_change: DualChangeBin
+    remaining_pricing_time: RemainingPricingTimeBin
+
+
+def discretize_pricing_time(seconds: float) -> PricingTimeBin:
+    """Discretize nonnegative preceding-iteration ESPRC time."""
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("pricing time must be finite and nonnegative")
+    boundaries = (
+        (5.0, PricingTimeBin.SECONDS_0_5),
+        (10.0, PricingTimeBin.SECONDS_5_10),
+        (15.0, PricingTimeBin.SECONDS_10_15),
+        (20.0, PricingTimeBin.SECONDS_15_20),
+        (30.0, PricingTimeBin.SECONDS_20_30),
+        (40.0, PricingTimeBin.SECONDS_30_40),
+        (50.0, PricingTimeBin.SECONDS_40_50),
+        (60.0, PricingTimeBin.SECONDS_50_60),
+    )
+    for upper_bound, result in boundaries:
+        if seconds < upper_bound:
+            return result
+    return PricingTimeBin.SECONDS_60_PLUS
+
+
+def discretize_dual_change(change: float) -> DualChangeBin:
+    """Discretize a nonnegative normalized L1 dual change."""
+    if math.isnan(change) or change < 0:
+        raise ValueError("dual change must be nonnegative")
+    boundaries = (
+        (0.2, DualChangeBin.CHANGE_0_0_2),
+        (0.4, DualChangeBin.CHANGE_0_2_0_4),
+        (0.6, DualChangeBin.CHANGE_0_4_0_6),
+        (0.8, DualChangeBin.CHANGE_0_6_0_8),
+        (1.0, DualChangeBin.CHANGE_0_8_1_0),
+        (1.5, DualChangeBin.CHANGE_1_0_1_5),
+    )
+    for upper_bound, result in boundaries:
+        if change < upper_bound:
+            return result
+    return DualChangeBin.CHANGE_1_5_PLUS
+
+
+def discretize_remaining_pricing_time(seconds: float) -> RemainingPricingTimeBin:
+    """Discretize remaining budget, assigning exact bounds to the lower bin."""
+    if not math.isfinite(seconds):
+        raise ValueError("remaining pricing time must be finite")
+    seconds = min(60.0, max(0.0, seconds))
+    boundaries = (
+        (50.0, RemainingPricingTimeBin.SECONDS_60_50),
+        (40.0, RemainingPricingTimeBin.SECONDS_50_40),
+        (30.0, RemainingPricingTimeBin.SECONDS_40_30),
+        (20.0, RemainingPricingTimeBin.SECONDS_30_20),
+        (10.0, RemainingPricingTimeBin.SECONDS_20_10),
+    )
+    for lower_bound, result in boundaries:
+        if seconds > lower_bound:
+            return result
+    return RemainingPricingTimeBin.SECONDS_10_0
+
+
+def normalized_dual_change(observation: CGIterationState) -> float | None:
+    """Return normalized L1 change, or None when no previous dual exists."""
+    if not observation.dual_history:
+        return None
+    previous = observation.dual_history[-1]
+    previous_customers = previous.as_dict()
+    current_customers = observation.current_duals.as_dict()
+    if previous_customers.keys() != current_customers.keys():
+        raise ValueError("current and previous dual vectors have different customers")
+    numerator = sum(
+        abs(current_customers[node] - previous_customers[node])
+        for node in current_customers
+    ) + abs(observation.current_duals.fleet_dual - previous.fleet_dual)
+    denominator = sum(abs(value) for value in previous_customers.values())
+    denominator += abs(previous.fleet_dual)
+    if denominator == 0.0:
+        return 0.0 if numerator == 0.0 else math.inf
+    return numerator / denominator
+
+
+def encode_monte_carlo_cg_state(
+    observation: CGIterationState,
+) -> MonteCarloCGState:
+    """Convert a raw solver observation to the standard tabular CG state."""
+    previous_seconds = (
+        0.0
+        if observation.previous_pricing is None
+        else observation.previous_pricing.elapsed_seconds
+    )
+    change = normalized_dual_change(observation)
+    return MonteCarloCGState(
+        pricing_time=discretize_pricing_time(previous_seconds),
+        dual_change=(
+            DualChangeBin.NA if change is None else discretize_dual_change(change)
+        ),
+        remaining_pricing_time=discretize_remaining_pricing_time(
+            observation.remaining_pricing_seconds
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -192,12 +380,12 @@ class MonteCarloCGController(Generic[State]):
     def __init__(
         self,
         agent: MonteCarloAgent[State, CGIterationAction],
-        state_encoder: Callable[[CGIterationState], State],
+        state_encoder: Callable[[CGIterationState], State] | None = None,
         *,
         explore: bool = True,
     ) -> None:
         self.agent = agent
-        self.state_encoder = state_encoder
+        self.state_encoder = state_encoder or encode_monte_carlo_cg_state
         self.explore = explore
 
     def select_parameters(self, observation: CGIterationState) -> CGIterationAction:

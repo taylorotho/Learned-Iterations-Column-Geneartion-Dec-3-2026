@@ -2,12 +2,11 @@
 
 The column-generation solver owns the mutable episode state. Controllers
 (including reinforcement-learning adapters) receive an immutable snapshot and
-return the three parameters that may change for the next pricing call.
+return the two parameters that may change for the next pricing call.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Hashable, Mapping, Protocol
 
@@ -16,19 +15,29 @@ from typing import Hashable, Mapping, Protocol
 class CGIterationAction:
     """Parameters selected for one column-generation iteration."""
 
-    pricing_max_labels: int
+    pricing_max_labels: int | None
     max_columns_per_iteration: int
-    alpha: float = 0.0
 
     def __post_init__(self) -> None:
-        for name in ("pricing_max_labels", "max_columns_per_iteration"):
-            value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                raise ValueError(f"{name} must be a positive integer")
-        if isinstance(self.alpha, bool) or not isinstance(self.alpha, (int, float)):
-            raise ValueError("alpha must be a finite number in [0, 1)")
-        if not math.isfinite(self.alpha) or not 0.0 <= self.alpha < 1.0:
-            raise ValueError("alpha must be a finite number in [0, 1)")
+        label_limit = self.pricing_max_labels
+        if label_limit is not None and (
+            isinstance(label_limit, bool)
+            or not isinstance(label_limit, int)
+            or label_limit < 1
+        ):
+            raise ValueError("pricing_max_labels must be a positive integer or None")
+        column_limit = self.max_columns_per_iteration
+        if (
+            isinstance(column_limit, bool)
+            or not isinstance(column_limit, int)
+            or column_limit < 1
+        ):
+            raise ValueError("max_columns_per_iteration must be a positive integer")
+
+    @property
+    def max_labels_per_iteration(self) -> int | None:
+        """RL-facing alias; ``None`` means no label-count cutoff."""
+        return self.pricing_max_labels
 
 
 @dataclass(frozen=True)
@@ -62,10 +71,11 @@ class CGIterationState:
     objective_improvement: float | None
     column_count: int
     current_duals: CGDualVector
-    stability_center: CGDualVector
     dual_history: tuple[CGDualVector, ...]
     previous_pricing: CGPricingSummary | None
     last_action: CGIterationAction | None
+    cumulative_pricing_seconds: float = 0.0
+    remaining_pricing_seconds: float = 60.0
 
 
 class CGIterationController(Protocol):
@@ -97,7 +107,6 @@ def validated_action(value: object) -> CGIterationAction:
         missing = {
             "pricing_max_labels",
             "max_columns_per_iteration",
-            "alpha",
         } - value.keys()
         if missing:
             raise ValueError(
@@ -106,9 +115,8 @@ def validated_action(value: object) -> CGIterationAction:
         return CGIterationAction(
             pricing_max_labels=value["pricing_max_labels"],
             max_columns_per_iteration=value["max_columns_per_iteration"],
-            alpha=value["alpha"],
         )
     raise TypeError(
         "controller must return CGIterationAction or a mapping with "
-        "pricing_max_labels, max_columns_per_iteration, and alpha"
+        "pricing_max_labels and max_columns_per_iteration"
     )

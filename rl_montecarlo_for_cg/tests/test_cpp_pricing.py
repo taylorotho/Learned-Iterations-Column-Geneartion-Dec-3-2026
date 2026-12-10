@@ -45,3 +45,14 @@ def test_returned_routes_span_all_negative_reduced_costs():
 
     assert result.negative_route_count == 5
     assert [route.reduced_cost for route in result.routes] == [-13, -6, -2]
+
+def test_none_max_labels_runs_without_a_label_count_cutoff():
+    result = price_routes_cpp(
+        small_graph(),
+        {"a": 10, "b": 10, "too_big": 100},
+        max_routes=3,
+        max_labels=None,
+    )
+
+    assert result.negative_route_count == 5
+    assert [route.reduced_cost for route in result.routes] == [-13, -6, -2]

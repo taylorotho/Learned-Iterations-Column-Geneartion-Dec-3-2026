@@ -56,8 +56,10 @@ def price_routes_cpp(
     progress_interval=25_000,
 ):
     """Run the C++ labeler and return dynamic_programming.PricingResult."""
-    if max_routes < 0 or max_labels < 1:
-        raise ValueError("max_routes must be nonnegative and max_labels positive")
+    if max_routes < 0 or (max_labels is not None and max_labels < 1):
+        raise ValueError(
+            "max_routes must be nonnegative and max_labels positive or None"
+        )
     if progress_interval < 1:
         raise ValueError("progress_interval must be positive")
     if time_limit_seconds is not None and time_limit_seconds < 0:
@@ -110,11 +112,12 @@ def price_routes_cpp(
             arcs.append((indices[second], indices[first], cost))
 
     # Use numeric sentinels because parsing textual infinity is not portable.
+    max_labels_wire = (1 << 63) - 1 if max_labels is None else max_labels
     time_wire = -1.0 if time_limit_seconds is None else time_limit_seconds
     distance_wire = distance_limit if math.isfinite(distance_limit) else 1e300
     header = (
         len(customers), len(depots), len(arcs), capacity, fleet_dual,
-        reduced_cost_threshold, max_routes, max_labels, time_wire, distance_wire,
+        reduced_cost_threshold, max_routes, max_labels_wire, time_wire, distance_wire,
         int(verbose), progress_interval,
     )
     lines = [

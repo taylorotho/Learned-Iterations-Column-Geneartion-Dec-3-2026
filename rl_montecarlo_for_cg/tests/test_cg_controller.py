@@ -1,4 +1,4 @@
-"""Tests for per-iteration CG control and solver-owned stabilization state."""
+"""Tests for per-iteration CG control."""
 
 from types import SimpleNamespace
 
@@ -58,15 +58,10 @@ def usable_gurobi():
         probe.dispose()
 
 
-@pytest.mark.parametrize("alpha", [-0.01, 1.0, float("inf"), float("nan")])
-def test_action_rejects_invalid_alpha(alpha):
-    with pytest.raises(ValueError, match="alpha"):
-        CGIterationAction(100, 5, alpha)
-
 
 @pytest.mark.gurobi
 def test_controller_is_called_once_per_iteration_and_limits_are_forwarded():
-    action = CGIterationAction(123, 4, 0.6)
+    action = CGIterationAction(123, 4)
     controller = RecordingController(action)
     solver = CVRP(
         small_graph(),
@@ -87,34 +82,14 @@ def test_controller_is_called_once_per_iteration_and_limits_are_forwarded():
             row["max_columns_per_iteration"] == 4
             for row in solver.iteration_statistics
         )
-        assert all(row["alpha"] == pytest.approx(0.6) for row in solver.iteration_statistics)
     finally:
         solver.master.model.dispose()
 
 
-@pytest.mark.gurobi
-def test_stability_center_uses_only_three_previous_completed_vectors():
-    solver = CVRP(small_graph(), verbose=False)
-    try:
-        vectors = [
-            solver._dual_vector({"a": value, "b": value + 2}, value / 2)
-            for value in (2.0, 4.0, 8.0, 14.0)
-        ]
-        for vector in vectors:
-            solver.dual_history.append(vector)
-
-        center = solver._stability_center({"a": 100.0, "b": 200.0}, 300.0)
-
-        # The maxlen=3 deque contains values 4, 8, and 14.
-        assert center.as_dict() == pytest.approx({"a": 26 / 3, "b": 32 / 3})
-        assert center.fleet_dual == pytest.approx(13 / 3)
-    finally:
-        solver.master.model.dispose()
-
 
 @pytest.mark.gurobi
-def test_first_iteration_center_is_current_dual_and_solve_resets_history():
-    action = CGIterationAction(50, 2, 0.75)
+def test_first_iteration_has_no_dual_history_and_solve_resets_history():
+    action = CGIterationAction(50, 2)
     controller = RecordingController(action)
     solver = CVRP(small_graph(), controller=controller, verbose=False)
     fake_pricing = EmptyPricing(exhausted=True)
@@ -127,7 +102,6 @@ def test_first_iteration_center_is_current_dual_and_solve_resets_history():
         for observation in controller.observations:
             assert observation.iteration == 1
             assert observation.dual_history == ()
-            assert observation.stability_center == observation.current_duals
     finally:
         solver.master.model.dispose()
 
@@ -147,6 +121,5 @@ def test_default_controller_preserves_constructor_values():
 
         assert solver.iteration_statistics[0]["pricing_max_labels"] == 77
         assert solver.iteration_statistics[0]["max_columns_per_iteration"] == 3
-        assert solver.iteration_statistics[0]["alpha"] == 0.0
     finally:
         solver.master.model.dispose()
