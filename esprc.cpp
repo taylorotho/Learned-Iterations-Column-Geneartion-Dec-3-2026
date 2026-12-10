@@ -64,6 +64,64 @@ struct Terminal {
     std::size_t label_index;
 };
 
+std::vector<std::size_t> select_spread_indices(
+    const std::vector<Terminal>& ranked, std::size_t selection_count) {
+    selection_count = std::min(selection_count, ranked.size());
+    std::vector<std::size_t> selected;
+    selected.reserve(selection_count);
+    if (selection_count == 0) return selected;
+
+    if (selection_count == ranked.size()) {
+        for (std::size_t index = 0; index < ranked.size(); ++index) {
+            selected.push_back(index);
+        }
+        return selected;
+    }
+
+    std::vector<bool> used(ranked.size(), false);
+    const double minimum_reduced_cost = ranked.front().reduced_cost;
+    for (std::size_t target_index = 0; target_index < selection_count;
+         ++target_index) {
+        const double fraction =
+            selection_count == 1
+                ? 0.0
+                : static_cast<double>(target_index) /
+                      static_cast<double>(selection_count - 1);
+        const double target =
+            minimum_reduced_cost + (0.0 - minimum_reduced_cost) * fraction;
+        const auto boundary = std::lower_bound(
+            ranked.begin(), ranked.end(), target,
+            [](const Terminal& terminal, double value) {
+                return terminal.reduced_cost < value;
+            });
+        const std::size_t insertion = static_cast<std::size_t>(
+            std::distance(ranked.begin(), boundary));
+
+        std::ptrdiff_t left = static_cast<std::ptrdiff_t>(insertion) - 1;
+        while (left >= 0 && used[static_cast<std::size_t>(left)]) --left;
+        std::size_t right = insertion;
+        while (right < ranked.size() && used[right]) ++right;
+
+        std::size_t chosen;
+        if (left < 0) {
+            chosen = right;
+        } else if (right == ranked.size()) {
+            chosen = static_cast<std::size_t>(left);
+        } else {
+            const std::size_t left_index = static_cast<std::size_t>(left);
+            const double left_distance =
+                std::abs(ranked[left_index].reduced_cost - target);
+            const double right_distance =
+                std::abs(ranked[right].reduced_cost - target);
+            // Prefer the more-negative route when distances are equal.
+            chosen = left_distance <= right_distance ? left_index : right;
+        }
+        used[chosen] = true;
+        selected.push_back(chosen);
+    }
+    return selected;
+}
+
 bool is_subset(const std::vector<std::uint64_t>& left,
                const std::vector<std::uint64_t>& right) {
     for (std::size_t word = 0; word < left.size(); ++word) {
@@ -349,8 +407,9 @@ int solve() {
                          std::tie(right.reduced_cost, right.true_cost,
                                   right.label_index);
               });
-    const std::size_t returned = std::min<std::size_t>(
-        ranked.size(), static_cast<std::size_t>(max_routes));
+    const std::vector<std::size_t> selected_indices =
+        select_spread_indices(ranked, static_cast<std::size_t>(max_routes));
+    const std::size_t returned = selected_indices.size();
 
     log("Pricing summary: created=" + format_count(labels.size()) +
         ", dominated/pruned=" +
@@ -363,7 +422,7 @@ int solve() {
               << ' ' << dominated_count << ' ' << seconds_since(start_time)
               << ' ' << ranked.size() << ' ' << returned << '\n';
     for (std::size_t route = 0; route < returned; ++route) {
-        const Terminal& terminal = ranked[route];
+        const Terminal& terminal = ranked[selected_indices[route]];
         std::vector<int> customers;
         long long walk = static_cast<long long>(terminal.label_index);
         while (walk >= 0) {

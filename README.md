@@ -23,3 +23,11 @@ The “best 500” policy aggravates the degeneracy. The most-negative routes
   - Differ only slightly in customer composition or depot.
 
   I use >= rather than ==  for Σ ax = 1. I believe it is more accurate to an actual scenario.
+
+
+  Possible states to add: how many columns had negative reduced price. If zero, then maybe increase the label amount. 
+  Principle: avoid RL where deterministic methods work. 
+  Principle: try to model the RL to be something that can be flexible to all things:
+  Principle: don't make the RL too complex.
+
+  Implement dual values next time. We'll keep instances small so the RL can train quickly. We can vary it over 50, 100, 150, 200

@@ -8,6 +8,7 @@ import math
 from dataclasses import dataclass
 
 import gurobipy as gp
+import numpy as np
 from gurobipy import GRB
 from cpp_pricing import CppESPPRCSolver
 from dynamic_programming import identify_nodes
@@ -16,6 +17,38 @@ from greedy_algorithim import build_greedy_routes, validate_closed_routes
 
 
 REDUCED_COST_TOLERANCE = 1e-6
+
+
+def _select_spread_candidates(candidates, max_columns):
+    """Select distinct candidates spread across their negative reduced costs.
+
+    Candidate tuples contain ``(signature, priced_route, reduced_cost)``. The
+    targets include the most-negative eligible reduced cost and zero. Targets
+    are matched from left to right to the nearest candidate that has not
+    already been selected.
+    """
+    selection_count = min(max_columns, len(candidates))
+    if selection_count == 0:
+        return []
+
+    minimum_reduced_cost = min(candidate[2] for candidate in candidates)
+    targets = np.linspace(minimum_reduced_cost, 0.0, selection_count)
+    remaining = list(range(len(candidates)))
+    selected = []
+
+    for target in targets:
+        selected_index = min(
+            remaining,
+            key=lambda index: (
+                abs(candidates[index][2] - target),
+                candidates[index][2],
+                index,
+            ),
+        )
+        selected.append(candidates[selected_index])
+        remaining.remove(selected_index)
+
+    return selected
 
 
 class IncompletePricingError(RuntimeError):
@@ -181,10 +214,10 @@ class CVRP:
         max_vehicles=None,
         weight="weight",
         pricing_max_routes=500,
-        pricing_max_labels=50_000,
+        pricing_max_labels=300_000,
         pricing_time_limit_seconds=None,
-        max_column_generation_iterations=200,
-        max_columns_per_iteration=50,
+        max_column_generation_iterations=30,
+        max_columns_per_iteration=2000,
         verbose=True,
     ):
         """Create a CVRP solver from the graph used by route pricing.
@@ -264,7 +297,13 @@ class CVRP:
             self.demands[customer] = demand
 
         self.weight = weight
-        self.pricing_max_routes = int(pricing_max_routes)
+        # Pricing must return enough routes for the column selector to reach
+        # its per-iteration limit whenever that many eligible negative routes
+        # exist.
+        self.pricing_max_routes = max(
+            int(pricing_max_routes),
+            int(max_columns_per_iteration),
+        )
         self.pricing_max_labels = int(pricing_max_labels)
         self.pricing_time_limit_seconds = pricing_time_limit_seconds
         self.max_column_generation_iterations = int(
@@ -407,10 +446,8 @@ class CVRP:
                 ):
                     candidates[signature] = priced_route
 
-            columns_added = 0
+            eligible_candidates = []
             for signature, priced_route in candidates.items():
-                if columns_added >= self.max_columns_per_iteration:
-                    break
                 previous_cost = best_cost_by_incidence.get(signature, math.inf)
                 if priced_route.true_cost >= previous_cost - 1e-9:
                     continue
@@ -423,6 +460,16 @@ class CVRP:
                 if reduced_cost >= -REDUCED_COST_TOLERANCE:
                     continue
 
+                eligible_candidates.append(
+                    (signature, priced_route, reduced_cost)
+                )
+
+            selected_candidates = _select_spread_candidates(
+                eligible_candidates,
+                self.max_columns_per_iteration,
+            )
+            columns_added = 0
+            for signature, priced_route, _reduced_cost in selected_candidates:
                 incidence = {
                     customer: int(customer in signature)
                     for customer in self.customers

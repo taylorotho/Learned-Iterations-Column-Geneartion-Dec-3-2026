@@ -62,6 +62,19 @@ def test_initial_routes_are_aligned_feasible_and_cover_exactly_once():
 
 
 @pytest.mark.gurobi
+def test_pricing_route_limit_covers_max_columns_per_iteration():
+    solver = CVRP(
+        known_optimum_graph(),
+        pricing_max_routes=500,
+        max_columns_per_iteration=2_000,
+    )
+    try:
+        assert solver.pricing_max_routes == 2_000
+    finally:
+        solver.master.model.dispose()
+
+
+@pytest.mark.gurobi
 def test_master_adds_and_uses_an_improving_column():
     master = MasterProblem()
     try:
