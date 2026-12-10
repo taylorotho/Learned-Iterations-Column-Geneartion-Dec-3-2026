@@ -1,0 +1,68 @@
+# Headless CVRP Column Generation
+
+This directory contains the column-generation model migrated from
+`interactive_cg`. It solves a capacitated vehicle-routing problem with a
+Gurobi restricted master problem, a greedy initial solution, and a C++17
+ESPPRC pricing solver. It has no graph plotting or image-generation behavior.
+
+## Setup
+
+Python 3.12, a C++17 compiler, and a working Gurobi installation and license
+are required.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+```
+
+See `GUROBI_SETUP.md` for license details.
+
+## Run the example
+
+`routing_graphs.py` contains the example size and resource configuration.
+`routing_problem.py` builds the reproducible NetworkX graph.
+
+```bash
+python column_generation_cvrp.py
+```
+
+The command prints solution and iteration data to the terminal. It does not
+display or save a visualization.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+Tests that use the restricted master require a usable Gurobi license. The C++
+pricing test compiles `esprc.cpp` on first use and caches the executable in the
+system temporary directory.
+
+## Modules
+
+- `cg_controller.py`: validated actions, immutable CG observations, and fixed-controller interface.
+- `column_generation_cvrp.py`: restricted master, pricing loop, validation,
+  and final restricted integer solve.
+- `greedy_algorithim.py`: construction of the initial feasible route set.
+- `cpp_pricing.py` and `esprc.cpp`: production ESPPRC pricing implementation.
+- `dynamic_programming.py`: Python pricing implementation and shared result
+  types.
+- `routing_problem.py` and `routing_graphs.py`: reproducible example instance.
+
+## Graph interface
+
+Pass `CVRP` a NetworkX graph with graph-level `capacity` and `max_vehicles`
+values. Customer nodes require `node_type="customer"` and a nonnegative
+`demand`; depot nodes require `node_type="depot"`. Travel edges require a
+finite, nonnegative `weight`. Optional `max_distance` and
+`greedy_max_distance` graph values limit priced and initial routes.
+
+## Per-iteration controller and stabilization
+
+Pass `controller=` to `CVRP` to select `pricing_max_labels`, `max_columns_per_iteration`, and `alpha` once per CG iteration. The controller implements `select_parameters(observation)` and returns `CGIterationAction` (or a mapping with the same three fields).
+
+The smoothing convention is `stabilized = alpha * stability_center + (1 - alpha) * current_dual`, with `0 <= alpha < 1`. The center is the componentwise average of the preceding three completed dual vectors; the first iteration uses its current dual as the center. The default controller uses the constructor values and `alpha=0`.
+
+Mutable episode state belongs to the `CVRP` instance: its rolling dual history, previous objective and pricing summary, last action, current column count, and termination state. `MonteCarloCGController` converts each immutable `CGIterationState` into a hashable agent state with a caller-supplied encoder. The generic agent should keep only learning state (Q values, visit counts, exploration settings, and RNG).
