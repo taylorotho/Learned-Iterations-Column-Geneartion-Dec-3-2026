@@ -1,0 +1,36 @@
+# Solver licenses are private credentials and must never be committed.
+license*.dat
+**/license*.dat
+
+# Python virtual environments (at any directory depth).
+.venv/
+.venv-*/
+venv/
+env/
+
+# Python bytecode and tool caches.
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging and native build artifacts.
+build/
+dist/
+*.egg-info/
+*.so
+
+# Local editor and operating-system files.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Downloaded solver installers.
+optimality_comparision/Hexaly_*.run

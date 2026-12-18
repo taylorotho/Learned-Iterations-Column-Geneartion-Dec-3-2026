@@ -1,0 +1,7 @@
+remaining_time,source_pricing_time,action,q_value,visits
+SECONDS_60_50,SECONDS_5_10,"CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350)",31.313079,25
+SECONDS_50_40,SECONDS_5_10,"CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50)",18.924346,9
+SECONDS_40_30,SECONDS_0_5,"CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200)",21.930074,9
+SECONDS_30_20,SECONDS_0_5,"CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=1000)",40.103505,24
+SECONDS_20_10,SECONDS_0_5,"CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100)",37.697665,18
+SECONDS_10_0,SECONDS_0_5,"CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350)",25.896215,13

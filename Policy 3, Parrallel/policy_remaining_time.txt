@@ -1,0 +1,299 @@
+================================================================================
+VISITED STATES AND ACTIONS SUMMARY
+================================================================================
+
+Total unique states visited: 7
+Total unique state-action pairs visited: 253
+
+Visit count statistics:
+  Min visits: 1
+  Max visits: 388
+  Mean visits: 12.30
+  Median visits: 3
+
+--------------------------------------------------------------------------------
+LEARNED POLICY (greedy action per state)
+--------------------------------------------------------------------------------
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_10_5: '10-5'>)
+  → Best Action: CGTerminationAction()
+    Q-value: 26.946983, Visits: 16
+  Alternative actions explored (16):
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=5.121495, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000): Q=4.168889, Visits=1
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=4.115004, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=3.798420, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=3.354992, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=3.149686, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=1.805692, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=1.731141, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=1.596036, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=1.557305, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=1.417245, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=1000): Q=1.204482, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=0.972477, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=0.972477, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=0.757098, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50): Q=0.000000, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_20_10: '20-10'>)
+  → Best Action: CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000)
+    Q-value: 38.303933, Visits: 81
+  Alternative actions explored (38):
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=700): Q=9.259957, Visits=4
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=200): Q=7.934797, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=550): Q=6.042157, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=5.910644, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=700): Q=4.909265, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=4.871120, Visits=3
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=200): Q=4.833076, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=50): Q=4.804853, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=550): Q=4.711550, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=4.614349, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=4.452360, Visits=1
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=4.452360, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=3.855349, Visits=3
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=100): Q=3.821209, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=50): Q=3.639810, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=550): Q=3.461337, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=50): Q=3.374525, Visits=1
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=3.374525, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=3.213345, Visits=1
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200): Q=3.191442, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=1000): Q=3.009804, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=3.009804, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=2.910629, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=1000): Q=2.703985, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=350): Q=2.686509, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50): Q=2.385563, Visits=1
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=2.205492, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=550): Q=1.786047, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=100): Q=1.677130, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=1.417654, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=0.854326, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=100): Q=0.837390, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=0.837390, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=100): Q=0.757856, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=0.757098, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=700): Q=0.407747, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=200): Q=0.249042, Visits=1
+    • CGTerminationAction(): Q=0.000000, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_30_20: '30-20'>)
+  → Best Action: CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700)
+    Q-value: 42.101800, Visits: 61
+  Alternative actions explored (45):
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=550): Q=16.079217, Visits=4
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=550): Q=14.949456, Visits=4
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=700): Q=13.316408, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=1000): Q=12.622435, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=12.579743, Visits=7
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=200): Q=11.726495, Visits=5
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=350): Q=11.672437, Visits=7
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=550): Q=10.984897, Visits=3
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=10.176791, Visits=3
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=1000): Q=9.947272, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=50): Q=8.861599, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=8.315458, Visits=3
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=7.895480, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200): Q=7.814148, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=50): Q=7.561101, Visits=3
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=100): Q=7.531270, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=550): Q=7.268486, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=50): Q=7.225530, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=7.184479, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=100): Q=6.780639, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=6.775043, Visits=4
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=6.655963, Visits=4
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=100): Q=6.625308, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=6.572207, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=6.292322, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=100): Q=6.133800, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=200): Q=5.901814, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=5.884106, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350): Q=5.848008, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=5.556436, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=700): Q=5.542631, Visits=3
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=350): Q=4.897559, Visits=3
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=700): Q=4.243117, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=50): Q=4.202955, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=4.168889, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=100): Q=3.985370, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=200): Q=3.481906, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=350): Q=3.260323, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50): Q=2.921804, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=350): Q=2.720258, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=2.582253, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=1000): Q=2.387792, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000): Q=2.279412, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=1.825328, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=1.560799, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_40_30: '40-30'>)
+  → Best Action: CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=100)
+    Q-value: 45.134409, Visits: 134
+  Alternative actions explored (41):
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=700): Q=10.083274, Visits=6
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=9.461457, Visits=5
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=9.460420, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=1000): Q=8.476861, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=550): Q=8.404882, Visits=3
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=7.438498, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200): Q=7.406783, Visits=5
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=700): Q=6.694395, Visits=3
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=6.618213, Visits=4
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=100): Q=6.561628, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=1000): Q=6.504963, Visits=3
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=550): Q=5.880433, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=5.807671, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=1000): Q=5.465610, Visits=2
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=5.309662, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=5.278907, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=350): Q=4.700296, Visits=3
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=350): Q=4.291663, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=50): Q=4.084039, Visits=4
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=200): Q=3.896819, Visits=4
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=200): Q=3.779461, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=3.655412, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=3.481176, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=3.119805, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=350): Q=3.022638, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=100): Q=2.633005, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=2.577413, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=2.173220, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=700): Q=2.068627, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=2.062062, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=350): Q=2.047351, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350): Q=2.003894, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=1.828935, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=550): Q=1.822550, Visits=2
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=1.724138, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=1.509367, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=50): Q=1.319444, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000): Q=1.179673, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=200): Q=0.988478, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=100): Q=0.943590, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=700): Q=0.800377, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_50_40: '50-40'>)
+  → Best Action: CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=1000)
+    Q-value: 44.340804, Visits: 187
+  Alternative actions explored (46):
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=1000): Q=16.407186, Visits=8
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=13.506396, Visits=6
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=50): Q=12.275796, Visits=3
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=350): Q=12.222438, Visits=8
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=11.492323, Visits=3
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=700): Q=10.934032, Visits=5
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=10.472005, Visits=6
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=550): Q=9.345142, Visits=9
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=350): Q=9.102551, Visits=4
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=100): Q=9.046939, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000): Q=8.911408, Visits=6
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=8.424642, Visits=5
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=8.329116, Visits=5
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=7.844133, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=7.809129, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=50): Q=7.622825, Visits=4
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=700): Q=7.304326, Visits=4
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=550): Q=7.227405, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=200): Q=7.150927, Visits=4
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=7.097375, Visits=5
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=100): Q=6.629959, Visits=5
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=6.329778, Visits=4
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=6.133392, Visits=4
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=1000): Q=5.967327, Visits=5
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=350): Q=5.859310, Visits=4
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=1000): Q=5.839502, Visits=3
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=550): Q=5.798379, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=5.265432, Visits=4
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=700): Q=5.263773, Visits=4
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=5.050945, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=100): Q=4.936980, Visits=5
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=350): Q=4.930273, Visits=3
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=50): Q=4.761869, Visits=3
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=4.453098, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200): Q=4.347350, Visits=3
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50): Q=4.236130, Visits=4
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=700): Q=4.112951, Visits=2
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=3.890868, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=3.034228, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350): Q=3.030004, Visits=3
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=100): Q=2.928308, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=50): Q=2.800103, Visits=2
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=100): Q=1.625239, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=550): Q=1.096375, Visits=1
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=0.933333, Visits=1
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=200): Q=0.893655, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_5_0: '5-0'>)
+  → Best Action: CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50)
+    Q-value: 22.369014, Visits: 18
+  Alternative actions explored (12):
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=5.049147, Visits=2
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=350): Q=2.112115, Visits=2
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=1.459075, Visits=1
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=1.459075, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=100): Q=1.390894, Visits=2
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=1.225806, Visits=1
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350): Q=1.196660, Visits=1
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=0.854326, Visits=1
+    • CGTerminationAction(): Q=0.596154, Visits=1
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=0.553398, Visits=1
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=0.246305, Visits=1
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=350): Q=0.000000, Visits=1
+
+State: MonteCarloCGState(remaining_pricing_time=<RemainingPricingTimeBin.SECONDS_60_50: '60-50'>)
+  → Best Action: CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=1000)
+    Q-value: 42.310172, Visits: 388
+  Alternative actions explored (48):
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=1000): Q=37.568374, Visits=319
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=700): Q=37.308188, Visits=39
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=50): Q=35.538245, Visits=38
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=200): Q=34.766844, Visits=25
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=50): Q=34.266082, Visits=34
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=1000): Q=33.890377, Visits=28
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=350): Q=33.613159, Visits=30
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=200): Q=32.949368, Visits=28
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=350): Q=31.529606, Visits=32
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=1000): Q=30.953340, Visits=30
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=50): Q=30.786751, Visits=34
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=550): Q=30.411709, Visits=37
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=350): Q=29.877916, Visits=26
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=700): Q=29.696345, Visits=32
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=700): Q=29.471677, Visits=26
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=200): Q=29.041117, Visits=27
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=550): Q=28.856450, Visits=29
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=50): Q=28.834705, Visits=32
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=350): Q=28.667885, Visits=29
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=100): Q=28.437950, Visits=56
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=200): Q=27.543608, Visits=35
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=1000): Q=27.245978, Visits=27
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=350): Q=27.185518, Visits=32
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=700): Q=27.155452, Visits=25
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=550): Q=26.626179, Visits=40
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=550): Q=26.041980, Visits=30
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=50): Q=25.679739, Visits=27
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=200): Q=25.657394, Visits=18
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=700): Q=25.529777, Visits=27
+    • CGIterationAction(pricing_max_labels=200000, max_columns_per_iteration=200): Q=24.825437, Visits=40
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=550): Q=24.675346, Visits=20
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=1000): Q=23.884594, Visits=26
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=350): Q=23.881158, Visits=35
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=700): Q=23.860345, Visits=34
+    • CGIterationAction(pricing_max_labels=25000, max_columns_per_iteration=100): Q=22.993794, Visits=21
+    • CGIterationAction(pricing_max_labels=50000, max_columns_per_iteration=100): Q=22.699349, Visits=27
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=100): Q=22.065152, Visits=30
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=550): Q=22.010506, Visits=31
+    • CGIterationAction(pricing_max_labels=100000, max_columns_per_iteration=100): Q=21.175775, Visits=20
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=50): Q=20.692544, Visits=34
+    • CGIterationAction(pricing_max_labels=800000, max_columns_per_iteration=200): Q=19.807474, Visits=23
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=100): Q=18.671510, Visits=32
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=350): Q=17.572845, Visits=26
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=1000): Q=17.442483, Visits=25
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=100): Q=14.847061, Visits=37
+    • CGIterationAction(pricing_max_labels=400000, max_columns_per_iteration=550): Q=14.150203, Visits=27
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=50): Q=12.953080, Visits=28
+    • CGIterationAction(pricing_max_labels=None, max_columns_per_iteration=700): Q=9.555084, Visits=26
+
+================================================================================

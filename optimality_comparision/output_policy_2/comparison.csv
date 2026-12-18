@@ -1,0 +1,6 @@
+seed,policy_objective,hexaly_objective,policy_minus_hexaly,policy_gap_to_hexaly_percent,policy_routes,hexaly_routes,policy_duplicate_visits,hexaly_duplicate_visits,policy_seconds,hexaly_seconds,policy_status,hexaly_status,policy_termination,policy_lp_bound,hexaly_bound,hexaly_reported_gap
+42,530.0,522.0,8.0,1.5325670498084292,28,28,3,0,24.02807199000381,60.02431018801872,OPTIMAL,HxSolutionStatus.FEASIBLE,iteration_limit,521.0904761904762,0.0,1.0
+43,542.0,522.0,20.0,3.8314176245210727,27,27,3,0,25.37322053598473,60.02336525899591,OPTIMAL,HxSolutionStatus.FEASIBLE,iteration_limit,528.2250971600881,0.0,1.0
+44,720.0,556.0,164.0,29.496402877697843,27,29,4,0,27.74034873698838,60.02503528899979,OPTIMAL,HxSolutionStatus.FEASIBLE,iteration_limit,710.4962702565751,0.0,1.0
+45,497.0,487.0,10.0,2.0533880903490758,28,27,5,0,25.30833076502313,60.02496507699834,OPTIMAL,HxSolutionStatus.FEASIBLE,iteration_limit,488.3500000000001,0.0,1.0
+46,667.0,536.0,131.0,24.440298507462686,28,27,6,0,61.62614805699559,60.024926554004196,OPTIMAL,HxSolutionStatus.FEASIBLE,pricing_time_limit,638.2178008937507,0.0,1.0

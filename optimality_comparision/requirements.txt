@@ -1,0 +1,4 @@
+networkx>=3.2
+matplotlib>=3.8
+gurobipy>=13.0,<14.0
+hexaly==15.0.20261203

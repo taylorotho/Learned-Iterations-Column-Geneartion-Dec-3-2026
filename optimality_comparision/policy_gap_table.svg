@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1050" viewBox="0 0 2400 1050">
+  <rect width="2400" height="1050" fill="#ffffff"/>
+  <style>
+    .cell { font-family: Tinos, "Times New Roman", serif; fill: #111111; text-anchor: middle; dominant-baseline: middle; }
+    .header { font-size: 52px; font-weight: 700; }
+    .label-header { font-size: 42px; font-weight: 700; }
+    .body { font-size: 50px; }
+    .row-label { font-size: 46px; font-weight: 600; }
+    .rule { stroke: #111111; stroke-width: 4; shape-rendering: crispEdges; }
+    .minor-rule { stroke: #777777; stroke-width: 2; shape-rendering: crispEdges; }
+  </style>
+
+  <!-- Header and alternating row shading -->
+  <rect x="70" y="60" width="2260" height="190" fill="#e8edf3"/>
+  <rect x="70" y="410" width="2260" height="160" fill="#f6f7f9"/>
+  <rect x="70" y="730" width="2260" height="160" fill="#f6f7f9"/>
+
+  <!-- Outer and major rules -->
+  <line class="rule" x1="70" y1="60" x2="2330" y2="60"/>
+  <line class="rule" x1="70" y1="250" x2="2330" y2="250"/>
+  <line class="rule" x1="70" y1="1050" x2="2330" y2="1050"/>
+  <line class="rule" x1="70" y1="60" x2="70" y2="1050"/>
+  <line class="rule" x1="2330" y1="60" x2="2330" y2="1050"/>
+
+  <!-- Column rules -->
+  <line class="minor-rule" x1="890" y1="60" x2="890" y2="1050"/>
+  <line class="minor-rule" x1="1370" y1="60" x2="1370" y2="1050"/>
+  <line class="minor-rule" x1="1850" y1="60" x2="1850" y2="1050"/>
+
+  <!-- Row rules -->
+  <line class="minor-rule" x1="70" y1="410" x2="2330" y2="410"/>
+  <line class="minor-rule" x1="70" y1="570" x2="2330" y2="570"/>
+  <line class="minor-rule" x1="70" y1="730" x2="2330" y2="730"/>
+  <line class="minor-rule" x1="70" y1="890" x2="2330" y2="890"/>
+
+  <!-- Headers -->
+  <text class="cell label-header" x="480" y="128">Gap Between Policy</text>
+  <text class="cell label-header" x="480" y="184">and Hexaly (%)</text>
+  <text class="cell header" x="1130" y="155">Policy 1</text>
+  <text class="cell header" x="1610" y="155">Policy 2</text>
+  <text class="cell header" x="2090" y="155">Policy 3</text>
+
+  <!-- Instance 42 -->
+  <text class="cell row-label" x="480" y="330">Instance 42</text>
+  <text class="cell body" x="1130" y="330">58.43</text>
+  <text class="cell body" x="1610" y="330">1.53</text>
+  <text class="cell body" x="2090" y="330">0.96</text>
+
+  <!-- Instance 43 -->
+  <text class="cell row-label" x="480" y="490">Instance 43</text>
+  <text class="cell body" x="1130" y="490">41.38</text>
+  <text class="cell body" x="1610" y="490">3.83</text>
+  <text class="cell body" x="2090" y="490">2.68</text>
+
+  <!-- Instance 44 -->
+  <text class="cell row-label" x="480" y="650">Instance 44</text>
+  <text class="cell body" x="1130" y="650">102.70</text>
+  <text class="cell body" x="1610" y="650">29.50</text>
+  <text class="cell body" x="2090" y="650">0.54</text>
+
+  <!-- Instance 45 -->
+  <text class="cell row-label" x="480" y="810">Instance 45</text>
+  <text class="cell body" x="1130" y="810">60.37</text>
+  <text class="cell body" x="1610" y="810">2.05</text>
+  <text class="cell body" x="2090" y="810">1.44</text>
+
+  <!-- Instance 46 -->
+  <text class="cell row-label" x="480" y="970">Instance 46</text>
+  <text class="cell body" x="1130" y="970">74.44</text>
+  <text class="cell body" x="1610" y="970">24.44</text>
+  <text class="cell body" x="2090" y="970">1.49</text>
+</svg>
